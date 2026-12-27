@@ -1,0 +1,43 @@
+name: Gerar instalador Windows
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout do codigo
+        uses: actions/checkout@v4
+
+      - name: Node 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Build da interface (Vite)
+        run: npm run build
+
+      - name: Gerar instalador NSIS e anexar na release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win --publish always -c.publish.provider=github -c.publish.owner=carloseduardo-create -c.publish.repo=posto-meta-flow-releases
+
+      - name: Guardar instalador como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: instalador-windows
+          path: |
+            dist/*.exe
+            dist/*.blockmap
+            dist/latest.yml
+          if-no-files-found: warn
