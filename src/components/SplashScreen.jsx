@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import splashImage from '@/assets/posto-meta-flow-splash.webp';
 
 export default function SplashScreen({ onDone }) {
   const [visible, setVisible] = useState(true);
@@ -39,8 +40,8 @@ export default function SplashScreen({ onDone }) {
         >
           {/* Background image */}
           <img
-            src="https://media.base44.com/images/public/6a22aa98f249ce09d655d5d5/6b9bfe115_Gemini_Generated_Image_ze3osbze3osbze3o1.jpeg"
-            alt="Rede São Roque Metas"
+            src={splashImage}
+            alt="Posto Meta Flow"
             style={{
               position: 'absolute',
               inset: 0,
