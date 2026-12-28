@@ -15,7 +15,8 @@ export default function UpdateDataPanel() {
   const [pendingCount, setPendingCount] = useState(0);
   const [syncMessage, setSyncMessage] = useState('');
   const [linkEmail, setLinkEmail] = useState('');
-  const [linkPassword, setLinkPassword] = useState('');\n  const [showOwnAccount, setShowOwnAccount] = useState(false);
+  const [linkPassword, setLinkPassword] = useState('');
+  const [showOwnAccount, setShowOwnAccount] = useState(false);
   const [linkBusy, setLinkBusy] = useState(false);
   const [linkedInfo, setLinkedInfo] = useState(null);
   const desktop = typeof window !== 'undefined' && !!window.metaFlowDesktop;
