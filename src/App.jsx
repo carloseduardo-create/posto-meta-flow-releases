@@ -135,9 +135,11 @@ const AuthenticatedApp = () => {
         <Route
           path="/codigo-fonte"
           element={
-            <Suspense fallback={<div className="p-6 text-xs text-muted-foreground">Carregando código-fonte...</div>}>
-              <SourceCode />
-            </Suspense>
+            isAdminGeneral ? (
+              <Suspense fallback={<div className="p-6 text-xs text-muted-foreground">Carregando código-fonte...</div>}>
+                <SourceCode />
+              </Suspense>
+            ) : <Navigate to="/postos" replace />
           }
         />
         <Route path="/atualizacoes" element={<Updates />} />
