@@ -317,8 +317,9 @@ ipcMain.handle('window:maximize-toggle', () => {
 ipcMain.handle('window:reload', () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.reload(); });
 ipcMain.handle('window:zoom', (_event, direction) => {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const current = mainWindow.webContents.getZoomFactor();
-  mainWindow.webContents.setZoomFactor(direction === 'reset' ? 1 : Math.max(0.75, Math.min(1.5, current + (direction === 'in' ? 0.1 : -0.1))));
+  const currentPercent = Math.round(mainWindow.webContents.getZoomFactor() * 100);
+  const nextPercent = direction === 'reset' ? 100 : Math.max(75, Math.min(150, currentPercent + (direction === 'in' ? 1 : -1)));
+  mainWindow.webContents.setZoomFactor(nextPercent / 100);
 });
 ipcMain.handle('app:open-external', async (_event, url) => {
   if (typeof url !== 'string' || !/^https?:|^mailto:|^tel:/i.test(url)) return false;
