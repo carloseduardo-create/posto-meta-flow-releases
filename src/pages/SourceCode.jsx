@@ -9,8 +9,8 @@ import { Link } from 'react-router-dom';
 import { Code2, Copy, Check, Download, Lock, ArrowLeft } from 'lucide-react';
 
 export default function SourceCode() {
-  const { isAdminGeneral } = useAuth();
-  const isCreator = isAdminGeneral;
+  const { user, isAdminGeneral } = useAuth();
+  const isCreator = isAdminGeneral && user?.id === 'local-admin-general';
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(sourceFiles[0]?.path || '');
   const [copied, setCopied] = useState('');
