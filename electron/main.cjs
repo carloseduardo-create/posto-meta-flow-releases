@@ -21,6 +21,7 @@ let bootTimer = null;
 // A recuperação acontece no máximo uma vez por sessão, para nunca entrar em
 // laço de rollback caso o próprio bundle do instalador também falhe.
 let recoveryAttempted = false;
+let downloadedUpdateInfo = null;
 
 
 
@@ -42,7 +43,11 @@ function configureAutoUpdater() {
   autoUpdater.on('update-available', info => sendUpdateStatus({ status: 'available', version: info.version }));
   autoUpdater.on('update-not-available', info => sendUpdateStatus({ status: 'not-available', version: info.version }));
   autoUpdater.on('download-progress', progress => sendUpdateStatus({ status: 'downloading', percent: Math.round(progress.percent || 0) }));
-  autoUpdater.on('update-downloaded', info => sendUpdateStatus({ status: 'downloaded', version: info.version }));
+  autoUpdater.on('update-downloaded', info => {
+    downloadedUpdateInfo = info;
+    writeAppLog(`Atualizador: pacote pronto para instalar; versão=${info.version}`);
+    sendUpdateStatus({ status: 'downloaded', version: info.version });
+  });
   autoUpdater.on('error', error => {
     const message = error?.message || 'Falha ao verificar/baixar atualização.';
     if (/No published versions/i.test(message)) {
@@ -197,6 +202,7 @@ ipcMain.handle('app:update-check', async () => {
   if (!app.isPackaged) return { status: 'dev-mode', message: 'Atualizações disponíveis somente na versão instalada.' };
   try {
     const result = await autoUpdater.checkForUpdates();
+    if (downloadedUpdateInfo) return { status: 'downloaded', version: downloadedUpdateInfo.version };
     return { status: result?.updateInfo?.version && result.updateInfo.version !== app.getVersion() ? 'available' : 'checked', version: result?.updateInfo?.version || app.getVersion() };
   } catch (error) {
     if (/No published versions/i.test(error?.message || '')) {
@@ -208,14 +214,33 @@ ipcMain.handle('app:update-check', async () => {
 
 ipcMain.handle('app:update-download', async () => {
   if (!app.isPackaged) throw new Error('Atualização disponível somente na versão instalada.');
-  await autoUpdater.downloadUpdate();
-  return { status: 'downloading' };
+  writeAppLog('Atualizador: solicitação de download recebida.');
+  try {
+    const files = await autoUpdater.downloadUpdate();
+    const version = downloadedUpdateInfo?.version || autoUpdater.updateInfo?.version || null;
+    writeAppLog(`Atualizador: downloadUpdate concluído; arquivos=${Array.isArray(files) ? files.length : 0}; versão=${version || 'não informada'}`);
+    if (downloadedUpdateInfo) return { status: 'downloaded', version: downloadedUpdateInfo.version };
+    return { status: 'downloading', version };
+  } catch (error) {
+    writeAppLog(`Atualizador: falha no download: ${error?.stack || error?.message || error}`);
+    throw error;
+  }
 });
 
 ipcMain.handle('app:update-install', () => {
   if (!app.isPackaged) throw new Error('Atualização disponível somente na versão instalada.');
-  autoUpdater.quitAndInstall(true, true);
-  return { status: 'installing' };
+  if (!downloadedUpdateInfo) {
+    writeAppLog('Atualizador: instalação solicitada, mas nenhum pacote baixado foi confirmado nesta sessão.');
+    throw new Error('O pacote da atualização ainda não foi confirmado como baixado. Verifique novamente e tente baixar a atualização.');
+  }
+  writeAppLog(`Atualizador: comando de instalação iniciado; versão=${downloadedUpdateInfo.version}`);
+  try {
+    autoUpdater.quitAndInstall(true, true);
+    return { status: 'installing', version: downloadedUpdateInfo.version };
+  } catch (error) {
+    writeAppLog(`Atualizador: falha ao iniciar instalação: ${error?.stack || error?.message || error}`);
+    throw error;
+  }
 });
 
 ipcMain.handle('ui:get-info', () => uiUpdater.getInfo());
