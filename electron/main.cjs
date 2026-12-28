@@ -3,6 +3,7 @@ const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
+const crypto = require('node:crypto');
 const versions = require('./uiVersions.cjs');
 const uiUpdater = require('./uiUpdater.cjs');
 
@@ -22,6 +23,7 @@ let bootTimer = null;
 // laço de rollback caso o próprio bundle do instalador também falhe.
 let recoveryAttempted = false;
 let downloadedUpdateInfo = null;
+let adminAuthorized = false;
 
 
 
@@ -206,6 +208,20 @@ app.on('window-all-closed', () => {
 });
 
 ipcMain.handle('app:get-version', () => app.getVersion());
+
+// Acesso administrativo local do Desktop. A validação ocorre no processo principal.
+// O hash evita manter a senha em texto puro no código-fonte.
+const ADMIN_CREDENTIALS_SHA256 = 'bc5ed0f37621ffcb0d00c46addc6f22f901a3512a89a71e7e3ecba8b61d33384';
+ipcMain.handle('admin:authenticate', (_event, payload) => {
+  const username = String(payload?.username || '').trim();
+  const password = String(payload?.password || '');
+  const supplied = crypto.createHash('sha256').update(`${username}:${password}`).digest();
+  const expected = Buffer.from(ADMIN_CREDENTIALS_SHA256, 'hex');
+  adminAuthorized = supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+  return { authenticated: adminAuthorized };
+});
+ipcMain.handle('admin:is-authenticated', () => adminAuthorized);
+ipcMain.handle('admin:logout', () => { adminAuthorized = false; return { loggedOut: true }; });
 
 
 ipcMain.handle('app:update-check', async () => {
