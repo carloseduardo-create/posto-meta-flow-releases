@@ -14,7 +14,7 @@ export default function StationLock() {
   const { unlock } = useStation();
   const { user, logout, isAdminGeneral } = useAuth();
   const desktop = isDesktopShell();
-  const isAdmin = user?.role === 'admin' || isAdminGeneral;
+  const canViewSourceCode = isAdminGeneral;
   const [selectedStation, setSelectedStation] = useState(null);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -152,7 +152,7 @@ export default function StationLock() {
           >
             <RefreshCw className="w-3.5 h-3.5" /> Atualizações
           </Link>
-          {isAdmin && (
+          {canViewSourceCode && (
             <Link
               to="/codigo-fonte"
               className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-md transition-colors hover:bg-orange-600"
