@@ -146,7 +146,7 @@ function createWindow() {
 
   mainWindow = win;
   win.removeMenu();
-  win.once('ready-to-show', () => { win.show(); win.maximize(); });
+  win.once('ready-to-show', () => { win.show(); win.setFullScreen(true); });
   win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
 
   win.webContents.on('did-finish-load', () => {
@@ -291,3 +291,5 @@ ipcMain.handle('app:open-external', async (_event, url) => {
   await shell.openExternal(url);
   return true;
 });
+
+ipcMain.handle('app:quit', () => { app.quit(); });
