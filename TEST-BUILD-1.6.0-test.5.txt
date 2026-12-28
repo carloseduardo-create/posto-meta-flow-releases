@@ -1,0 +1,1 @@
+Build temporário do instalador local de teste. Não publicar como Release.
