@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Tag da versão a publicar (ex.: v1.6.2)'
+        description: 'Tag da versão a publicar (ex.: v1.6.3)'
         required: true
-        default: 'v1.6.2'
+        default: 'v1.6.3'
         type: string
 
 permissions:
@@ -21,18 +21,14 @@ jobs:
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
-
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
-
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-
       - name: Build Windows installer
         run: npm run dist -- --publish never
-
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
