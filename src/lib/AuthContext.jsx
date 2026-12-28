@@ -36,7 +36,6 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(true);
     setIsOfflineSession(true);
     setIsAdminGeneral(false);
-    setIsAdminGeneral(false);
     try {
       const linked = await getSyncMeta('linkedOnlineAccount');
       if (linked?.email?.toLowerCase() === META_BASE_TEST_ACCOUNT.email.toLowerCase() && linked.source !== 'base-meta-default') {
