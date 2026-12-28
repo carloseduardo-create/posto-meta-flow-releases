@@ -1,0 +1,235 @@
+const { app, BrowserWindow, ipcMain } = require('electron');
+const { autoUpdater } = require('electron-updater');
+const path = require('node:path');
+const fs = require('node:fs');
+const fsp = require('node:fs/promises');
+const versions = require('./uiVersions.cjs');
+const uiUpdater = require('./uiUpdater.cjs');
+
+// IMPORTANTE: manter o perfil local usado pelas versões anteriores.
+// O productName atual criou uma pasta nova em %APPDATA%\\Posto Meta Flow,
+// enquanto os dados existentes estão em %APPDATA%\\posto-meta-flow.
+// Definir userData antes de app.whenReady() faz o Electron reutilizar o
+// IndexedDB, Local Storage e demais dados do perfil antigo, sem copiá-los.
+const legacyUserDataPath = path.join(app.getPath('appData'), 'posto-meta-flow');
+app.setPath('userData', legacyUserDataPath);
+
+const isDev = !app.isPackaged;
+let mainWindow = null;
+let stopPolling = null;
+let bootTimer = null;
+// A recuperação acontece no máximo uma vez por sessão, para nunca entrar em
+// laço de rollback caso o próprio bundle do instalador também falhe.
+let recoveryAttempted = false;
+
+
+
+function sendUpdateStatus(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app:update-status', payload);
+  writeAppLog(`Atualizador: ${JSON.stringify(payload)}`);
+}
+
+function sendUiStatus(payload) {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('ui:status', payload);
+}
+
+function configureAutoUpdater() {
+  if (!app.isPackaged) return;
+  autoUpdater.autoDownload = false;
+  autoUpdater.autoInstallOnAppQuit = false;
+  autoUpdater.allowDowngrade = false;
+  autoUpdater.on('checking-for-update', () => sendUpdateStatus({ status: 'checking' }));
+  autoUpdater.on('update-available', info => sendUpdateStatus({ status: 'available', version: info.version }));
+  autoUpdater.on('update-not-available', info => sendUpdateStatus({ status: 'not-available', version: info.version }));
+  autoUpdater.on('download-progress', progress => sendUpdateStatus({ status: 'downloading', percent: Math.round(progress.percent || 0) }));
+  autoUpdater.on('update-downloaded', info => sendUpdateStatus({ status: 'downloaded', version: info.version }));
+  autoUpdater.on('error', error => {
+    const message = error?.message || 'Falha ao verificar/baixar atualização.';
+    if (/No published versions/i.test(message)) {
+      sendUpdateStatus({ status: 'no-release', message: 'Ainda não existe uma versão do instalador publicada no GitHub. As atualizações da interface Base44 continuam funcionando separadamente.' });
+      return;
+    }
+    sendUpdateStatus({ status: 'error', message });
+  });
+}
+
+async function writeAppLog(message) {
+  try {
+    const logPath = path.join(app.getPath('userData'), 'posto-meta-flow.log');
+    await fsp.appendFile(logPath, `[${new Date().toISOString()}] ${message}\n`, 'utf8');
+  } catch (_) {}
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+// Tela exibida quando nenhum bundle de interface consegue ser aberto.
+// Mostra o motivo, o caminho tentado e onde está o log, e deixa claro que
+// os dados locais continuam intactos.
+function showFatal(win, { title, message, detail }) {
+  const logPath = path.join(app.getPath('userData'), 'posto-meta-flow.log');
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Posto Meta Flow</title>
+<style>
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f172a;color:#e2e8f0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+  .card{width:min(580px,90vw);padding:32px;background:#111c33;border:1px solid #1e2d4a;border-radius:16px}
+  .brand{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#5b8def;margin-bottom:18px}
+  h1{font-size:18px;margin:0 0 10px}
+  p{font-size:13px;line-height:1.65;color:#9fb0c9;margin:0 0 14px}
+  .box{background:#0b1526;border:1px solid #1e2d4a;border-radius:10px;padding:12px 14px;margin-bottom:14px}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:12px;color:#dbe6f5;word-break:break-all;white-space:pre-wrap}
+  .hint{font-size:12px;color:#6f819c;margin:0}
+</style></head><body><div class="card">
+  <div class="brand">Posto Meta Flow</div>
+  <h1>${escapeHtml(title)}</h1>
+  <p>${escapeHtml(message)}</p>
+  <div class="box"><code>${escapeHtml(detail)}</code></div>
+  <p class="hint">Seus dados locais (vendas, metas, usuários e pendências de sincronização) não foram alterados. Se o problema continuar, reinstale o aplicativo por cima da instalação atual e envie o arquivo de log para o suporte:</p>
+  <div class="box"><code>${escapeHtml(logPath)}</code></div>
+</div></body></html>`;
+  win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(html))
+    .catch(error => writeAppLog(`Falha ao exibir tela de erro: ${error.message}`));
+}
+
+// Carrega a interface ativa (baixada em userData) ou o bundle do instalador.
+function loadInterface(win) {
+  const active = versions.resolveActiveDir(app);
+  const indexFile = path.join(active.dir, 'index.html');
+  writeAppLog(`Interface ativa: ${active.buildId} (${active.source}) em ${indexFile}`);
+
+  if (!fs.existsSync(indexFile)) {
+    writeAppLog('ERRO: index.html não encontrado no bundle ativo.');
+    showFatal(win, {
+      title: 'A interface não pôde ser carregada',
+      message: active.source === 'downloaded'
+        ? 'A versão baixada da interface não está mais disponível e o pacote original do instalador também não foi encontrado.'
+        : 'Nenhuma versão da interface foi encontrada nesta instalação.',
+      detail: `Versão tentada: ${active.buildId} (${active.source})\nCaminho: ${indexFile}`
+    });
+    return;
+  }
+
+  if (bootTimer) clearTimeout(bootTimer);
+  bootTimer = setTimeout(async () => {
+    if (recoveryAttempted || win.isDestroyed()) return;
+    recoveryAttempted = true;
+    writeAppLog('Watchdog: interface não confirmou carregamento. Revertendo.');
+    await versions.rollback(app).catch(() => {});
+    sendUiStatus({ status: 'rolled-back', message: 'A versão anterior foi restaurada.' });
+    loadInterface(win);
+  }, 20000);
+
+  win.loadFile(indexFile).catch(error => writeAppLog(`Erro ao abrir janela: ${error.stack || error.message}`));
+}
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1440,
+    height: 920,
+    minWidth: 1024,
+    minHeight: 700,
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true
+    }
+  });
+
+  mainWindow = win;
+  win.once('ready-to-show', () => win.show());
+  win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
+
+  win.webContents.on('did-finish-load', () => {
+    if (bootTimer) { clearTimeout(bootTimer); bootTimer = null; }
+    writeAppLog(`Interface carregada com sucesso: ${win.webContents.getURL()}`);
+  });
+
+  win.webContents.on('did-fail-load', async (_event, code, description, url, isMainFrame) => {
+    writeAppLog(`Falha ao carregar interface: codigo=${code}; descricao=${description}; url=${url}`);
+    if (!isMainFrame || recoveryAttempted || isDev) return;
+    recoveryAttempted = true;
+    await versions.rollback(app).catch(() => {});
+    sendUiStatus({ status: 'rolled-back', message: 'A versão anterior foi restaurada.' });
+    loadInterface(win);
+  });
+
+  win.webContents.on('render-process-gone', (_event, details) => {
+    writeAppLog(`Processo de renderização encerrado: ${JSON.stringify(details)}`);
+  });
+
+  win.webContents.on('console-message', (_event, details) => {
+    if (details.level >= 2) writeAppLog(`Console ${details.level}: ${details.message}`);
+  });
+
+  if (isDev) {
+    win.loadURL('http://localhost:5173');
+  } else {
+    loadInterface(win);
+  }
+}
+
+app.whenReady().then(() => {
+  configureAutoUpdater();
+  createWindow();
+
+  if (app.isPackaged) {
+    // Atualizações do instalador só existem depois de publicar um Release GitHub.
+    // A interface Base44 tem atualização independente e continua sendo consultada a cada 30s.
+    stopPolling = uiUpdater.startPolling(sendUiStatus);
+  }
+
+  app.on('activate', () => {
+    if (!BrowserWindow.getAllWindows().length) createWindow();
+  });
+});
+
+app.on('window-all-closed', () => {
+  if (stopPolling) stopPolling();
+  if (process.platform !== 'darwin') app.quit();
+});
+
+ipcMain.handle('app:get-version', () => app.getVersion());
+
+
+ipcMain.handle('app:update-check', async () => {
+  if (!app.isPackaged) return { status: 'dev-mode', message: 'Atualizações disponíveis somente na versão instalada.' };
+  try {
+    const result = await autoUpdater.checkForUpdates();
+    return { status: result?.updateInfo?.version && result.updateInfo.version !== app.getVersion() ? 'available' : 'checked', version: result?.updateInfo?.version || app.getVersion() };
+  } catch (error) {
+    if (/No published versions/i.test(error?.message || '')) {
+      return { status: 'no-release', version: app.getVersion(), message: 'Ainda não há instalador publicado em Releases do GitHub. A atualização da interface Base44 é independente.' };
+    }
+    throw error;
+  }
+});
+
+ipcMain.handle('app:update-download', async () => {
+  if (!app.isPackaged) throw new Error('Atualização disponível somente na versão instalada.');
+  await autoUpdater.downloadUpdate();
+  return { status: 'downloading' };
+});
+
+ipcMain.handle('app:update-install', () => {
+  if (!app.isPackaged) throw new Error('Atualização disponível somente na versão instalada.');
+  autoUpdater.quitAndInstall(true, true);
+  return { status: 'installing' };
+});
+
+ipcMain.handle('ui:get-info', () => uiUpdater.getInfo());
+
+ipcMain.handle('ui:check', async () => {
+  if (!app.isPackaged) return { ...uiUpdater.getInfo(), status: 'dev-mode', message: 'Verificação da interface ativa apenas na versão instalada.' };
+  return uiUpdater.check({});
+});
+
+ipcMain.handle('ui:apply', async () => {
+  if (!app.isPackaged) throw new Error('Atualização da interface disponível somente na versão instalada.');
+  const result = await uiUpdater.apply();
+  if (result?.status === 'applying' && mainWindow && !mainWindow.isDestroyed()) {
+    setTimeout(() => { if (mainWindow && !mainWindow.isDestroyed()) loadInterface(mainWindow); }, 600);
+  }
+  return result;
+});

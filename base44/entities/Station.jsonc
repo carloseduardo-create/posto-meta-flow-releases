@@ -1,0 +1,48 @@
+{
+  "name": "Station",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Station display name"
+    },
+    "access_password": {
+      "type": "string",
+      "description": "Second password required to access this station's data"
+    },
+    "active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this station is active and selectable"
+    },
+    "logo_url": {
+      "type": "string",
+      "description": "Optional station logo URL"
+    }
+  },
+  "required": [
+    "name",
+    "access_password"
+  ],
+  "rls": {
+    "read": {},
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {},
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+POSTO META FLOW DESKTOP — VERSÃO 1.6.0
+
+ALTERAÇÕES
+1. Na tela “Selecione o Posto”, o botão “Voltar para seleção de conta online/offline” encerra a sessão atual e retorna à tela de escolha de conta.
+2. Conta offline: o próprio usuário pode alterar nome, e-mail e senha sem ser administrador. A senha atual é exigida para confirmar; a nova senha é opcional e deve ter pelo menos 8 caracteres.
+3. A alteração do e-mail atualiza a chave do usuário no IndexedDB sem alterar seu identificador interno, preservando a sessão offline.
+4. A interface mantém os recursos Desktop/offline e o atualizador só aceita interface publicada que contenha o marcador de compatibilidade no HTML.
+
+PRESERVAÇÃO DE DADOS
+- Não apagar %APPDATA%\posto-meta-flow.
+- Não limpar IndexedDB, Local Storage, usuários offline, vendas, metas ou fila de sincronização.
+- O Electron continua usando o perfil legado em %APPDATA%\posto-meta-flow.
+- Instalar por cima da versão atual, sem desinstalar previamente.
+
+VALIDAÇÃO
+A versão foi editada a partir do projeto 1.1.0. O pacote inclui workflow para gerar instalador no GitHub Actions. Este ambiente não conseguiu instalar as dependências npm nem executar o build Vite/Electron; portanto o EXE final e o funcionamento em Windows ainda precisam ser validados pelo pipeline Windows.

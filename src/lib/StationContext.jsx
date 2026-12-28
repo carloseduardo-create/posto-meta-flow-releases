@@ -1,0 +1,54 @@
+import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+
+const StationContext = createContext(null);
+const STORAGE_KEY = 'posto_ativo';
+
+export function StationProvider({ children }) {
+  const [activeStation, setActiveStation] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const stored = sessionStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      try {
+        setActiveStation(JSON.parse(stored));
+      } catch {}
+    }
+    setIsLoading(false);
+  }, []);
+
+  const unlock = useCallback((station, password) => {
+    if (station.access_password === password) {
+      setActiveStation(station);
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(station));
+      return true;
+    }
+    return false;
+  }, []);
+
+  const lock = useCallback(() => {
+    setActiveStation(null);
+    sessionStorage.removeItem(STORAGE_KEY);
+  }, []);
+
+  const updateActiveStation = useCallback((updates) => {
+    setActiveStation(prev => {
+      if (!prev) return prev;
+      const updated = { ...prev, ...updates };
+      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      return updated;
+    });
+  }, []);
+
+  return (
+    <StationContext.Provider value={{ activeStation, isLoading, isUnlocked: !!activeStation, unlock, lock, updateActiveStation }}>
+      {children}
+    </StationContext.Provider>
+  );
+}
+
+export function useStation() {
+  const ctx = useContext(StationContext);
+  if (!ctx) throw new Error('useStation must be used within StationProvider');
+  return ctx;
+}

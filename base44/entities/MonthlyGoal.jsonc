@@ -1,0 +1,55 @@
+{
+  "name": "MonthlyGoal",
+  "type": "object",
+  "properties": {
+    "month": {
+      "type": "integer",
+      "description": "Month number (1-12)"
+    },
+    "year": {
+      "type": "integer",
+      "description": "Year"
+    },
+    "station_id": {
+      "type": "string",
+      "description": "Station ID this goal belongs to"
+    },
+    "fuel_goal": {
+      "type": "number",
+      "description": "Monthly fuel sales goal (liters)"
+    },
+    "additives_goal": {
+      "type": "number",
+      "description": "Monthly additives sales goal (units)"
+    },
+    "arla_goal": {
+      "type": "number",
+      "description": "Monthly ARLA sales goal"
+    },
+    "aggregates_goal": {
+      "type": "number",
+      "description": "Monthly aggregates sales goal"
+    },
+    "gross_profit_goal": {
+      "type": "number",
+      "description": "Monthly gross profit goal"
+    },
+    "s10_monthly": {
+      "type": "number",
+      "description": "Total Diesel S10 liters sold in the month \u2014 used for ARLA penetration projection"
+    },
+    "frete_por_litro": {
+      "type": "number",
+      "description": "Freight cost per liter for this month"
+    },
+    "num_atendentes": {
+      "type": "integer",
+      "description": "Number of attendants/employees for this month"
+    }
+  },
+  "required": [
+    "month",
+    "year",
+    "station_id"
+  ]
+}

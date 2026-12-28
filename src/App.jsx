@@ -1,0 +1,190 @@
+import { Toaster } from "@/components/ui/toaster"
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClientInstance } from '@/lib/query-client'
+import { BrowserRouter, HashRouter, Route, Routes, Navigate } from 'react-router-dom';
+import { lazy, Suspense, useState, useEffect } from 'react';
+import PageNotFound from './lib/PageNotFound';
+import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import UserNotRegisteredError from '@/components/UserNotRegisteredError';
+import ScrollToTop from './components/ScrollToTop';
+import ProtectedRoute from '@/components/ProtectedRoute';
+import Login from '@/pages/Login';
+import Register from '@/pages/Register';
+import ForgotPassword from '@/pages/ForgotPassword';
+import ResetPassword from '@/pages/ResetPassword';
+import AppLayout from '@/components/layout/AppLayout';
+import Dashboard from '@/pages/Dashboard';
+import DailySales from '@/pages/DailySales';
+import GoalSettings from '@/pages/GoalSettings';
+import Projecoes from '@/pages/Projecoes';
+import AnaliseAlavancagem from '@/pages/AnaliseAlavancagem';
+import ComparativoSemanal from '@/pages/ComparativoSemanal';
+import Indicadores from '@/pages/Indicadores';
+import Comissoes from '@/pages/Comissoes';
+import Tutorial from '@/pages/Tutorial';
+import SplashScreen from '@/components/SplashScreen';
+import { StationProvider } from '@/lib/StationContext';
+import { ThemeProvider } from '@/lib/ThemeContext';
+import StationGate from '@/components/StationGate';
+import StationSettings from '@/pages/StationSettings';
+import Updates from '@/pages/Updates';
+import MyAccount from '@/pages/MyAccount';
+import { useNavigate } from 'react-router-dom';
+import SyncService from '@/components/SyncService';
+import { isDesktopShell } from '@/lib/desktop/isDesktopShell';
+import UpdateDataPanel from '@/components/UpdateDataPanel';
+import { getOfflineSession } from '@/lib/offline/localAuth';
+import { getSyncMeta } from '@/lib/offline/localDb';
+
+const SourceCode = lazy(() => import('@/pages/SourceCode'));
+
+const AuthenticatedApp = () => {
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, isAuthenticated, isOfflineSession, isOnlineAccountLinked } = useAuth();
+  const desktopShell = isDesktopShell();
+  const navigate = useNavigate();
+  const [offlineAccount, setOfflineAccount] = useState(null);
+  const [linkedAccount, setLinkedAccount] = useState(null);
+  const [networkOnline, setNetworkOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : false);
+  const [lastSyncError, setLastSyncError] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      if (!desktopShell || !isAuthenticated) return;
+      try {
+        const [offline, linked, syncError] = await Promise.all([getOfflineSession(), getSyncMeta('linkedOnlineAccount'), getSyncMeta('lastSyncError')]);
+        if (!active) return;
+        setOfflineAccount(offline || null);
+        setLinkedAccount(linked || null);
+        setLastSyncError(syncError || null);
+      } catch (error) { console.warn('Falha ao carregar o status do Desktop:', error); }
+    };
+    refresh();
+    return () => { active = false; };
+  }, [desktopShell, isAuthenticated, isOfflineSession, isOnlineAccountLinked, user]);
+
+  useEffect(() => {
+    const update = () => setNetworkOnline(!!navigator.onLine);
+    window.addEventListener('online', update);
+    window.addEventListener('offline', update);
+    const timer = setInterval(async () => { try { setLastSyncError(await getSyncMeta('lastSyncError')); } catch {} }, 5000);
+    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); clearInterval(timer); };
+  }, []);
+
+  // Show loading spinner while checking app public settings or auth
+  if (isLoadingPublicSettings || isLoadingAuth) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  // Handle authentication errors
+  if (authError) {
+    if (authError.type === 'user_not_registered') {
+      return <UserNotRegisteredError />;
+    } else if (authError.type === 'auth_required') {
+      // Redirect to login automatically
+      navigateToLogin();
+      return null;
+    }
+  }
+
+  // Render the main app
+  return (
+    <ThemeProvider>
+    <StationProvider>
+    <>
+    {desktopShell && isAuthenticated && (
+      <div className="sticky top-0 z-[70] flex min-h-12 w-full flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-4 py-2 text-xs backdrop-blur">
+        {isOfflineSession ? (
+          <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-2">
+            <div className="flex flex-col gap-0.5">
+              <span className="font-bold uppercase tracking-wide text-foreground">VOCÊ ESTÁ CONECTADO COM A CONTA OFFLINE</span>
+              <span className="font-semibold text-foreground">{offlineAccount?.name || user?.name || user?.full_name || 'Usuário offline'}</span>
+              <span className="text-muted-foreground">{offlineAccount?.email || user?.email || ''}</span>
+            </div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-1.5 font-bold text-amber-900"><span className="h-2 w-2 rounded-full bg-amber-600" /> CONTA OFFLINE ATIVA</span>
+            <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 font-bold ${networkOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}><span className={`h-2.5 w-2.5 rounded-full ${networkOnline ? 'bg-emerald-600' : 'bg-red-600'}`} />{networkOnline ? 'ONLINE' : 'OFFLINE'}</span>
+            <span className={`rounded-full px-2.5 py-1.5 font-medium ${isOnlineAccountLinked || linkedAccount ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>{isOnlineAccountLinked || linkedAccount ? `Sincronização vinculada${linkedAccount?.email ? `: ${linkedAccount.email}` : ''}` : 'Conta Base44 não vinculada'}</span>
+            {lastSyncError?.message && <span className="max-w-[260px] truncate text-red-700" title={lastSyncError.message}>Falha na sincronização: {lastSyncError.message}</span>}
+          </div>
+        ) : (
+          <div className="mr-auto flex flex-wrap items-center gap-2">
+            <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 font-bold ${networkOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}><span className={`h-2.5 w-2.5 rounded-full ${networkOnline ? 'bg-emerald-600' : 'bg-red-600'}`} />{networkOnline ? 'ONLINE' : 'OFFLINE'}</span>
+            <span className="font-semibold text-foreground">CONTA ONLINE CONECTADA</span>
+            <span className="text-muted-foreground">{user?.name || user?.full_name || user?.email || ''}</span>
+          </div>
+        )}
+        <div className="flex items-center gap-2">
+          {isOfflineSession && <button type="button" onClick={() => navigate('/minha-conta')} className="rounded-lg border px-3 py-2 font-semibold hover:bg-muted">Minha conta</button>}
+          <UpdateDataPanel />
+        </div>
+      </div>
+    )}
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
+        <Route path="/minha-conta" element={<MyAccount />} />
+        <Route
+          path="/codigo-fonte"
+          element={
+            <Suspense fallback={<div className="p-6 text-xs text-muted-foreground">Carregando código-fonte...</div>}>
+              <SourceCode />
+            </Suspense>
+          }
+        />
+        <Route path="/atualizacoes" element={<Updates />} />
+        <Route element={<StationGate />}>
+          <Route element={<AppLayout />}>
+            <Route path="/" element={<Dashboard />} />
+          <Route path="/vendas" element={<DailySales />} />
+          <Route path="/projecoes" element={<Projecoes />} />
+          <Route path="/comissoes" element={<Comissoes />} />
+          <Route path="/analise" element={<AnaliseAlavancagem />} />
+          <Route path="/comparativo" element={<ComparativoSemanal />} />
+          <Route path="/indicadores" element={<Indicadores />} />
+          <Route path="/metas" element={<GoalSettings />} />
+          <Route path="/postos" element={<StationSettings />} />
+          <Route path="/tutorial" element={<Tutorial />} />
+        </Route>
+        </Route>
+      </Route>
+      <Route path="*" element={<PageNotFound />} />
+    </Routes>
+    </>
+    </StationProvider>
+    </ThemeProvider>
+  );
+};
+
+
+function App() {
+  const [splashDone, setSplashDone] = useState(false);
+  // Electron carrega o bundle por file://; HashRouter evita que o caminho do
+  // Windows seja interpretado como rota. Na web continua BrowserRouter.
+  const Router = window.location.protocol === 'file:' ? HashRouter : BrowserRouter;
+  const desktopShell = isDesktopShell();
+
+  return (
+    <>
+      {!splashDone && <SplashScreen onDone={() => setSplashDone(true)} />}
+      <AuthProvider>
+        <QueryClientProvider client={queryClientInstance}>
+          {desktopShell && <SyncService />}
+          <Router>
+            <ScrollToTop />
+            <AuthenticatedApp />
+          </Router>
+          <Toaster />
+        </QueryClientProvider>
+      </AuthProvider>
+    </>
+  )
+}
+
+export default App

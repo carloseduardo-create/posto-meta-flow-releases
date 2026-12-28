@@ -1,0 +1,59 @@
+{
+  "name": "DailySale",
+  "type": "object",
+  "properties": {
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Sale date"
+    },
+    "month": {
+      "type": "integer",
+      "description": "Month number (1-12)"
+    },
+    "year": {
+      "type": "integer",
+      "description": "Year"
+    },
+    "station_id": {
+      "type": "string",
+      "description": "Station ID this sale belongs to"
+    },
+    "fuel_sale": {
+      "type": "number",
+      "description": "Fuel sales for the day (liters)"
+    },
+    "additives_sale": {
+      "type": "number",
+      "description": "Additives sales for the day"
+    },
+    "arla_sale": {
+      "type": "number",
+      "description": "ARLA sales for the day"
+    },
+    "aggregates_sale": {
+      "type": "number",
+      "description": "Aggregates sales for the day"
+    },
+    "gross_profit": {
+      "type": "number",
+      "description": "Gross profit for the day"
+    },
+    "additives_donation": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, additives for this day are donation and won't count toward goal"
+    },
+    "additives_auto_skip": {
+      "type": "boolean",
+      "default": false,
+      "description": "If true, this day is first Friday of month - auto skip additives"
+    }
+  },
+  "required": [
+    "date",
+    "month",
+    "year",
+    "station_id"
+  ]
+}

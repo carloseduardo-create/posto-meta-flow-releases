@@ -1,0 +1,19 @@
+PUBLICAÇÃO DA VERSÃO 1.6.0 NO GITHUB
+
+Repositório de destino: https://github.com/carloseduardo-create/posto-meta-flow-releases
+
+O pacote inclui o projeto Desktop completo e o workflow .github/workflows/build-release.yml. O workflow compila o instalador em um runner Windows do GitHub Actions e publica o EXE, latest.yml e arquivos blockmap em Releases.
+
+PASSOS PARA O BASE44 / GITHUB
+1. Atualizar o conteúdo do repositório posto-meta-flow-releases com todos os arquivos deste projeto, preservando a pasta .github/workflows.
+2. Fazer commit na branch principal.
+3. Criar e enviar a tag v1.6.0. A tag inicia automaticamente o workflow Build and publish Posto Meta Flow Desktop.
+4. Aguardar o workflow concluir em Actions.
+5. Conferir em Releases se foram publicados Posto-Meta-Flow-Setup-1.6.0.exe, latest.yml e o .blockmap.
+
+IMPORTANTE
+- Não criar manualmente um Release vazio antes do workflow.
+- Não enviar somente o código-fonte como se fosse o instalador; o atualizador Electron precisa dos artefatos gerados no Windows.
+- O GitHub Actions usa o GITHUB_TOKEN automático com permissão contents: write.
+- Não alterar appId, repositório, nome do instalador ou a pasta de dados %APPDATA%\posto-meta-flow.
+- Não apagar dados locais nem alterar a versão do banco IndexedDB.
