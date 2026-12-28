@@ -12,7 +12,8 @@ export default function SyncSection() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');\n  const [showOwnAccount, setShowOwnAccount] = useState(false);
+  const [password, setPassword] = useState('');
+  const [showOwnAccount, setShowOwnAccount] = useState(false);
 
   const refreshPending = async () => {
     try { setPending((await getOutbox()).length); } catch { setPending(0); }
