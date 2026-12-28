@@ -129,7 +129,7 @@ function loadInterface(win) {
 
 function createWindow() {
   const win = new BrowserWindow({
-    icon: path.join(__dirname, '..', 'build', 'icon.ico'),
+    icon: app.isPackaged ? path.join(process.resourcesPath, 'app-icon.ico') : path.join(__dirname, '..', 'build', 'icon.ico'),
     width: 1440,
     height: 920,
     minWidth: 1024,
