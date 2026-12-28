@@ -63,6 +63,9 @@ export async function getOfflineSession() {
   // selected offline user from syncMeta when the browser key is absent.
   let userId = localStorage.getItem(SESSION_KEY);
   if (!userId) userId = await getSyncMeta('activeOfflineUserId');
+  // Se o usuário marcou este computador como confiável, recuperar a conta
+  // lembrada mesmo após uma limpeza da sessão ativa.
+  if (!userId) userId = await getSyncMeta('rememberedOfflineUserId');
   if (!userId) return null;
   const users = await dbGetAll('offlineUsers');
   const user = users.find(item => item.userId === userId);
@@ -77,6 +80,26 @@ export async function clearOfflineSession() {
   localStorage.removeItem(SESSION_KEY);
   // Keep linkedOnlineAccount and the SDK token; they are needed for sync.
   await setSyncMeta('activeOfflineUserId', null);
+  await setSyncMeta('rememberedOfflineUserId', null);
+}
+
+export async function listOfflineUsers() {
+  const users = await dbGetAll('offlineUsers');
+  return users
+    .map(user => ({ id: user.userId, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt }))
+    .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'pt-BR'));
+}
+
+export async function setRememberedOfflineUser(userId, enabled) {
+  if (!enabled) {
+    await setSyncMeta('rememberedOfflineUserId', null);
+    return false;
+  }
+  const users = await dbGetAll('offlineUsers');
+  const user = users.find(item => item.userId === userId);
+  if (!user) throw new Error('A conta offline selecionada não foi encontrada neste computador.');
+  await setSyncMeta('rememberedOfflineUserId', user.userId);
+  return true;
 }
 
 
