@@ -3,6 +3,7 @@ const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
+const crypto = require('node:crypto');
 const versions = require('./uiVersions.cjs');
 const uiUpdater = require('./uiUpdater.cjs');
 
@@ -22,6 +23,9 @@ let bootTimer = null;
 // laço de rollback caso o próprio bundle do instalador também falhe.
 let recoveryAttempted = false;
 let downloadedUpdateInfo = null;
+let adminAuthorized = false;
+let adminFailedAttempts = 0;
+let adminBlockedUntil = 0;
 
 
 
@@ -206,6 +210,31 @@ app.on('window-all-closed', () => {
 });
 
 ipcMain.handle('app:get-version', () => app.getVersion());
+
+// Acesso administrativo local do Desktop. A validação ocorre no processo principal.
+// O hash evita manter a senha em texto puro no código-fonte.
+const ADMIN_CREDENTIALS_SHA256 = 'd9e7c26a1aa6b13f24fbb1aa607a9614e417f90e25ff3a75fd99f421b2341c21';
+ipcMain.handle('admin:authenticate', (_event, payload) => {
+  if (Date.now() < adminBlockedUntil) return { authenticated: false, temporarilyBlocked: true };
+  const username = String(payload?.username || '').trim().toLowerCase();
+  const password = String(payload?.password || '');
+  const supplied = crypto.createHash('sha256').update(`${username}:${password}`).digest();
+  const expected = Buffer.from(ADMIN_CREDENTIALS_SHA256, 'hex');
+  adminAuthorized = supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
+  if (adminAuthorized) {
+    adminFailedAttempts = 0;
+    adminBlockedUntil = 0;
+  } else {
+    adminFailedAttempts += 1;
+    if (adminFailedAttempts >= 5) {
+      adminBlockedUntil = Date.now() + 30000;
+      adminFailedAttempts = 0;
+    }
+  }
+  return { authenticated: adminAuthorized, temporarilyBlocked: Date.now() < adminBlockedUntil };
+});
+ipcMain.handle('admin:is-authenticated', () => adminAuthorized);
+ipcMain.handle('admin:logout', () => { adminAuthorized = false; return { loggedOut: true }; });
 
 
 ipcMain.handle('app:update-check', async () => {

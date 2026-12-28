@@ -12,9 +12,9 @@ import StationComparison from '@/components/StationComparison';
 
 export default function StationLock() {
   const { unlock } = useStation();
-  const { user, logout } = useAuth();
+  const { user, logout, isAdminGeneral } = useAuth();
   const desktop = isDesktopShell();
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || isAdminGeneral;
   const [selectedStation, setSelectedStation] = useState(null);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -41,7 +41,7 @@ export default function StationLock() {
         <StationComparison />
         {desktop && (
           <div className="flex justify-start mb-5">
-            <Button type="button" variant="outline" onClick={() => logout(true)} className="gap-2">
+            <Button type="button" variant="outline" onClick={() => logout(true)} className="gap-2 rounded-full bg-orange-500 text-white border-orange-600 hover:bg-orange-600 hover:text-white shadow-md">
               <LogOut className="w-4 h-4" /> Voltar para seleção de conta online/offline
             </Button>
           </div>
@@ -135,7 +135,7 @@ export default function StationLock() {
                 <button
                   type="button"
                   onClick={() => { setSelectedStation(null); setPassword(''); setError(''); }}
-                  className="w-full flex items-center justify-center gap-1 text-xs text-muted-foreground hover:text-foreground py-2"
+                  className="w-full flex items-center justify-center gap-2 rounded-full bg-orange-500 px-4 py-2.5 text-sm font-bold text-white shadow-md transition-colors hover:bg-orange-600"
                 >
                   <ArrowLeft className="w-3 h-3" />
                   Voltar para lista de postos
@@ -148,14 +148,14 @@ export default function StationLock() {
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           <Link
             to="/atualizacoes"
-            className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
+            className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-md transition-colors hover:bg-orange-600"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Atualizações
           </Link>
           {isAdmin && (
             <Link
               to="/codigo-fonte"
-              className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-md transition-colors hover:bg-orange-600"
             >
               <Code2 className="w-3.5 h-3.5" /> Código-fonte do app
             </Link>

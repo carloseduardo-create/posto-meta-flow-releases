@@ -11,7 +11,7 @@ import { isDesktopShell } from '@/lib/desktop/isDesktopShell';
 import { listOfflineUsers } from '@/lib/offline/localAuth';
 
 export default function Login() {
-  const { loginOffline, createOfflineUser, establishOnlineSession, rememberOfflineAccount } = useAuth();
+  const { loginOffline, createOfflineUser, establishOnlineSession, rememberOfflineAccount, loginAdmin } = useAuth();
   const navigate = useNavigate();
   const desktop = isDesktopShell();
   const [mode, setMode] = useState('online');
@@ -23,6 +23,11 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [offlineAccounts, setOfflineAccounts] = useState([]);
   const [rememberThisDevice, setRememberThisDevice] = useState(true);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminUsername, setAdminUsername] = useState('');
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminError, setAdminError] = useState('');
+  const [adminLoading, setAdminLoading] = useState(false);
 
   const offlineMode = desktop && mode === 'offline';
 
@@ -102,6 +107,20 @@ export default function Login() {
     }
   };
 
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setAdminError('');
+    setAdminLoading(true);
+    try {
+      await loginAdmin({ username: adminUsername, password: adminPassword });
+      navigate('/codigo-fonte', { replace: true });
+    } catch (err) {
+      setAdminError(err?.message || 'Não foi possível validar o acesso administrativo.');
+    } finally {
+      setAdminLoading(false);
+    }
+  };
+
   const handleGoogle = () => {
     base44.auth.loginWithProvider('google', window.location.origin);
   };
@@ -117,6 +136,18 @@ export default function Login() {
           <p className="text-sm text-muted-foreground mt-1">Gestão de Metas</p>
         </div>
 
+        {adminOpen ? (
+          <div className="space-y-4 rounded-xl border border-orange-300/60 bg-orange-500/5 p-4">
+            <div><h2 className="text-base font-bold">Acesso administrativo</h2><p className="mt-1 text-xs text-muted-foreground">Entre com suas credenciais de Administrador Geral.</p></div>
+            <form onSubmit={handleAdminLogin} className="space-y-3">
+              <div className="space-y-1.5"><Label className="text-xs">Usuário</Label><Input autoComplete="username" value={adminUsername} onChange={e => setAdminUsername(e.target.value)} placeholder="Usuário administrativo" required /></div>
+              <div className="space-y-1.5"><Label className="text-xs">Senha</Label><Input type="password" autoComplete="current-password" value={adminPassword} onChange={e => setAdminPassword(e.target.value)} placeholder="Senha administrativa" required /></div>
+              {adminError && <p className="text-xs text-destructive">{adminError}</p>}
+              <Button type="submit" className="w-full bg-orange-600 hover:bg-orange-700" disabled={adminLoading}>{adminLoading ? 'Validando...' : 'Entrar como Administrador Geral'}</Button>
+            </form>
+            <Button type="button" variant="outline" className="w-full" onClick={() => { setAdminOpen(false); setAdminError(''); setAdminPassword(''); }}>Voltar ao login principal</Button>
+          </div>
+        ) : <>
         {desktop && (
           <div className="grid grid-cols-2 gap-2">
             <Button
@@ -249,6 +280,8 @@ export default function Login() {
             </p>
           </>
         )}
+        {desktop && <Button type="button" variant="outline" className="w-full border-orange-400/60 text-orange-600 hover:bg-orange-500/10" onClick={() => { setAdminOpen(true); setAdminError(''); setAdminPassword(''); }}>Acesso administrativo</Button>}
+        </>}
       </div>
     </div>
   );

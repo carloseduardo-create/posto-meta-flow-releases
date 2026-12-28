@@ -40,7 +40,7 @@ import { getSyncMeta } from '@/lib/offline/localDb';
 const SourceCode = lazy(() => import('@/pages/SourceCode'));
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, isAuthenticated, isOfflineSession, isOnlineAccountLinked } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin, user, isAuthenticated, isOfflineSession, isOnlineAccountLinked, isAdminGeneral } = useAuth();
   const desktopShell = isDesktopShell();
   const navigate = useNavigate();
   const [offlineAccount, setOfflineAccount] = useState(null);
@@ -99,7 +99,9 @@ const AuthenticatedApp = () => {
     <>
     {desktopShell && isAuthenticated && (
       <div className="sticky top-0 z-[70] flex min-h-12 w-full flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-4 py-2 text-xs backdrop-blur">
-        {isOfflineSession ? (
+        {isAdminGeneral ? (
+          <div className="mr-auto flex items-center gap-2"><span className="rounded-full bg-orange-100 px-3 py-1.5 font-bold text-orange-800">ACESSO ADMINISTRATIVO</span><span className="font-semibold text-foreground">Administrador Geral</span></div>
+        ) : isOfflineSession ? (
           <div className="mr-auto flex flex-wrap items-center gap-x-3 gap-y-2">
             <div className="flex flex-col gap-0.5">
               <span className="font-bold uppercase tracking-wide text-foreground">VOCÊ ESTÁ CONECTADO COM A CONTA OFFLINE</span>
@@ -107,20 +109,19 @@ const AuthenticatedApp = () => {
               <span className="text-muted-foreground">{offlineAccount?.email || user?.email || ''}</span>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-1.5 font-bold text-amber-900"><span className="h-2 w-2 rounded-full bg-amber-600" /> CONTA OFFLINE ATIVA</span>
-            <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 font-bold ${networkOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}><span className={`h-2.5 w-2.5 rounded-full ${networkOnline ? 'bg-emerald-600' : 'bg-red-600'}`} />{networkOnline ? 'ONLINE' : 'OFFLINE'}</span>
-            <span className={`rounded-full px-2.5 py-1.5 font-medium ${isOnlineAccountLinked || linkedAccount ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>{isOnlineAccountLinked || linkedAccount ? `Sincronização vinculada${linkedAccount?.email ? `: ${linkedAccount.email}` : ''}` : 'Conta Base44 não vinculada'}</span>
+            <span className={`rounded-full px-2.5 py-1.5 font-medium ${isOnlineAccountLinked || linkedAccount ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>{isOnlineAccountLinked || linkedAccount ? `Sincronização vinculada${linkedAccount?.email ? `: ${linkedAccount.source === 'base-meta-default' ? 'Conta padrão do programa · ' : ''}${linkedAccount.email}` : ''}` : 'Conta Base44 não vinculada'}</span>
             {lastSyncError?.message && <span className="max-w-[260px] truncate text-red-700" title={lastSyncError.message}>Falha na sincronização: {lastSyncError.message}</span>}
           </div>
         ) : (
           <div className="mr-auto flex flex-wrap items-center gap-2">
-            <span className={`inline-flex items-center gap-2 rounded-full px-2.5 py-1.5 font-bold ${networkOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}><span className={`h-2.5 w-2.5 rounded-full ${networkOnline ? 'bg-emerald-600' : 'bg-red-600'}`} />{networkOnline ? 'ONLINE' : 'OFFLINE'}</span>
             <span className="font-semibold text-foreground">CONTA ONLINE CONECTADA</span>
             <span className="text-muted-foreground">{user?.name || user?.full_name || user?.email || ''}</span>
           </div>
         )}
-        <div className="flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          <span className={`inline-flex items-center gap-2 rounded-full px-3 py-2 font-bold ${networkOnline ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'}`}><span className={`h-2.5 w-2.5 rounded-full ${networkOnline ? 'bg-emerald-600' : 'bg-red-600'}`} />Internet: {networkOnline ? 'Online' : 'Offline'}</span>
           {isOfflineSession && <button type="button" onClick={() => navigate('/minha-conta')} className="rounded-lg border px-3 py-2 font-semibold hover:bg-muted">Minha conta</button>}
-          <UpdateDataPanel />
+          {!isAdminGeneral && <UpdateDataPanel />}
         </div>
       </div>
     )}

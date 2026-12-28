@@ -2,6 +2,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('metaFlowDesktop', {
   getVersion: () => ipcRenderer.invoke('app:get-version'),
+  authenticateAdmin: credentials => ipcRenderer.invoke('admin:authenticate', credentials),
+  isAdminAuthenticated: () => ipcRenderer.invoke('admin:is-authenticated'),
+  logoutAdmin: () => ipcRenderer.invoke('admin:logout'),
   saveLinkedAccountPassword: payload => ipcRenderer.invoke('account:save-linked-password', payload),
   clearLinkedAccountPassword: () => ipcRenderer.invoke('account:clear-linked-password'),
   saveOfflineCredentials: payload => ipcRenderer.invoke('account:save-offline-credentials', payload),

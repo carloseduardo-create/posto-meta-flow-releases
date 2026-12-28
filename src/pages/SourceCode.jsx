@@ -9,8 +9,8 @@ import { Link } from 'react-router-dom';
 import { Code2, Copy, Check, Download, Lock, ArrowLeft } from 'lucide-react';
 
 export default function SourceCode() {
-  const { user } = useAuth();
-  const isCreator = user?.role === 'admin';
+  const { user, isAdminGeneral } = useAuth();
+  const isCreator = user?.role === 'admin' || isAdminGeneral;
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(sourceFiles[0]?.path || '');
   const [copied, setCopied] = useState('');
@@ -66,7 +66,7 @@ export default function SourceCode() {
         <div>
           <Link
             to="/"
-            className="inline-flex items-center gap-1 text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors mb-1"
+            className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2 text-xs font-bold uppercase tracking-wide text-white shadow-md transition-colors hover:bg-orange-600 mb-3"
           >
             <ArrowLeft className="w-3 h-3" /> Voltar aos postos
           </Link>
