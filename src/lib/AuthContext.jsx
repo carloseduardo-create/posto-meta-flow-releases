@@ -35,6 +35,8 @@ export const AuthProvider = ({ children }) => {
     setUser(localUser);
     setIsAuthenticated(true);
     setIsOfflineSession(true);
+    setIsAdminGeneral(false);
+    setIsAdminGeneral(false);
     try {
       const linked = await getSyncMeta('linkedOnlineAccount');
       if (linked?.email?.toLowerCase() === META_BASE_TEST_ACCOUNT.email.toLowerCase() && linked.source !== 'base-meta-default') {
@@ -150,6 +152,7 @@ export const AuthProvider = ({ children }) => {
         setUser(savedOnline);
         setIsAuthenticated(true);
         setIsOfflineSession(false);
+        setIsAdminGeneral(false);
         setIsLoadingAuth(false);
         setAuthChecked(true);
         setAuthError(null);
@@ -158,6 +161,7 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
       setIsAuthenticated(false);
       setIsOfflineSession(false);
+      setIsAdminGeneral(false);
       setIsLoadingAuth(false);
       setAuthChecked(true);
       setAuthError(null);
@@ -170,6 +174,7 @@ export const AuthProvider = ({ children }) => {
       setUser(currentUser);
       setIsAuthenticated(true);
       setIsOfflineSession(false);
+      setIsAdminGeneral(false);
       setIsLoadingAuth(false);
       setAuthChecked(true);
       setAuthError(null);
@@ -177,6 +182,7 @@ export const AuthProvider = ({ children }) => {
       console.error('User auth check failed:', error);
       setIsLoadingAuth(false);
       setIsAuthenticated(false);
+      setIsAdminGeneral(false);
       setAuthChecked(true);
       if (error.status === 401 || error.status === 403) {
         setAuthError({ type: 'auth_required', message: 'Authentication required' });
@@ -205,6 +211,7 @@ export const AuthProvider = ({ children }) => {
     setUser(session);
     setIsAuthenticated(true);
     setIsOfflineSession(false);
+    setIsAdminGeneral(false);
     setIsLoadingAuth(false);
     setIsLoadingPublicSettings(false);
     setAuthChecked(true);
@@ -294,6 +301,7 @@ export const AuthProvider = ({ children }) => {
       setUser(null);
       setIsAuthenticated(false);
       setIsOfflineSession(false);
+      setIsAdminGeneral(false);
       setAuthChecked(true);
       setAuthError(null);
       if (shouldRedirect) window.location.hash = '#/login';
@@ -313,6 +321,7 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
     setIsAuthenticated(false);
     setIsOfflineSession(false);
+    setIsAdminGeneral(false);
 
     if (desktop) {
       // O redirect padrão do SDK aponta para /api/apps/auth/login. Em file://
