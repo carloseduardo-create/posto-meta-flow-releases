@@ -3,7 +3,7 @@ import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { isDesktopShell } from '@/lib/desktop/isDesktopShell';
-import { clearOfflineSession, getOfflineSession, loginOfflineUser, registerOfflineUser, updateOfflineUserProfile } from '@/lib/offline/localAuth';
+import { clearOfflineSession, getOfflineSession, loginOfflineUser, registerOfflineUser, setRememberedOfflineUser, updateOfflineUserProfile } from '@/lib/offline/localAuth';
 import { getSyncMeta, setSyncMeta } from '@/lib/offline/localDb';
 
 const AuthContext = createContext();
@@ -196,6 +196,8 @@ export const AuthProvider = ({ children }) => {
     return localUser;
   };
 
+  const rememberOfflineAccount = async (userId, enabled) => setRememberedOfflineUser(userId, enabled);
+
   const updateOfflineProfile = async (details) => {
     if (!isOfflineSession || !user?.id) throw new Error('Entre com sua conta offline para alterar os dados.');
     const updated = await updateOfflineUserProfile({ ...details, userId: user.id });
@@ -296,6 +298,7 @@ export const AuthProvider = ({ children }) => {
       unlinkOnlineAccount,
       loginOffline,
       createOfflineUser,
+      rememberOfflineAccount,
       updateOfflineProfile,
       logout,
       navigateToLogin,
