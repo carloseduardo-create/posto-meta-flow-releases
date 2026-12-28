@@ -135,6 +135,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     show: false,
+    autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
@@ -144,7 +145,8 @@ function createWindow() {
   });
 
   mainWindow = win;
-  win.once('ready-to-show', () => win.show());
+  win.removeMenu();
+  win.once('ready-to-show', () => { win.show(); win.maximize(); });
   win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
 
   win.webContents.on('did-finish-load', () => {
@@ -262,4 +264,30 @@ ipcMain.handle('ui:apply', async () => {
     setTimeout(() => { if (mainWindow && !mainWindow.isDestroyed()) loadInterface(mainWindow); }, 600);
   }
   return result;
+});
+
+// Controles da janela e ações do menu integrado à interface.
+ipcMain.handle('window:toggle-fullscreen', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  mainWindow.setFullScreen(!mainWindow.isFullScreen());
+  return mainWindow.isFullScreen();
+});
+ipcMain.handle('window:is-fullscreen', () => !!mainWindow && !mainWindow.isDestroyed() && mainWindow.isFullScreen());
+ipcMain.handle('window:minimize', () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.minimize(); });
+ipcMain.handle('window:maximize-toggle', () => {
+  if (!mainWindow || mainWindow.isDestroyed()) return false;
+  if (mainWindow.isMaximized()) mainWindow.unmaximize(); else mainWindow.maximize();
+  return mainWindow.isMaximized();
+});
+ipcMain.handle('window:reload', () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.reload(); });
+ipcMain.handle('window:zoom', (_event, direction) => {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const current = mainWindow.webContents.getZoomFactor();
+  mainWindow.webContents.setZoomFactor(direction === 'reset' ? 1 : Math.max(0.75, Math.min(1.5, current + (direction === 'in' ? 0.1 : -0.1))));
+});
+ipcMain.handle('app:open-external', async (_event, url) => {
+  if (typeof url !== 'string' || !/^https?:|^mailto:|^tel:/i.test(url)) return false;
+  const { shell } = require('electron');
+  await shell.openExternal(url);
+  return true;
 });
