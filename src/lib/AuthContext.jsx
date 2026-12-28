@@ -203,7 +203,15 @@ export const AuthProvider = ({ children }) => {
     return localUser;
   };
 
-  const rememberOfflineAccount = async (userId, enabled) => setRememberedOfflineUser(userId, enabled);
+  const rememberOfflineAccount = async (userId, enabled, credentials = null) => {
+    await setRememberedOfflineUser(userId, enabled);
+    if (!desktop || !window.metaFlowDesktop) return;
+    if (enabled && credentials?.email && credentials?.password) {
+      await window.metaFlowDesktop.saveOfflineCredentials(credentials);
+    } else if (!enabled && credentials?.email) {
+      await window.metaFlowDesktop.clearOfflineCredentials(credentials.email);
+    }
+  };
 
   const updateOfflineProfile = async (details) => {
     if (!isOfflineSession || !user?.id) throw new Error('Entre com sua conta offline para alterar os dados.');
