@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, safeStorage } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -326,6 +326,25 @@ ipcMain.handle('app:open-external', async (_event, url) => {
   const { shell } = require('electron');
   await shell.openExternal(url);
   return true;
+});
+
+// Credenciais da conta Base vinculada: armazenadas criptografadas pelo
+// Electron safeStorage no perfil privado deste usuário do Windows.
+function linkedAccountPasswordPath() {
+  return path.join(app.getPath('userData'), 'linked-account-password.bin');
+}
+ipcMain.handle('account:save-linked-password', (_event, payload) => {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('A criptografia segura do Windows não está disponível neste computador.');
+  if (!payload || typeof payload.email !== 'string' || typeof payload.password !== 'string' || !payload.password) {
+    throw new Error('Dados da conta inválidos para salvar a senha.');
+  }
+  const encrypted = safeStorage.encryptString(JSON.stringify({ email: payload.email, password: payload.password }));
+  fs.writeFileSync(linkedAccountPasswordPath(), encrypted);
+  return { saved: true };
+});
+ipcMain.handle('account:clear-linked-password', () => {
+  try { fs.rmSync(linkedAccountPasswordPath(), { force: true }); } catch (_) {}
+  return { cleared: true };
 });
 
 ipcMain.handle('app:quit', () => { app.quit(); });
