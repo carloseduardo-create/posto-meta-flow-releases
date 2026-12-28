@@ -128,10 +128,11 @@ function loadInterface(win) {
 }
 
 function createWindow() {
+  const savedWindow = readWindowPreference();
   const win = new BrowserWindow({
     icon: app.isPackaged ? path.join(process.resourcesPath, 'app-icon.ico') : path.join(__dirname, '..', 'build', 'icon.ico'),
-    width: 1440,
-    height: 920,
+    width: savedWindow?.width || 1440,
+    height: savedWindow?.height || 920,
     minWidth: 1024,
     minHeight: 700,
     show: false,
@@ -146,7 +147,13 @@ function createWindow() {
 
   mainWindow = win;
   win.removeMenu();
-  win.once('ready-to-show', () => { win.show(); win.setFullScreen(true); });
+  win.once('ready-to-show', () => {
+    win.show();
+    // Quando há tamanho salvo, iniciar em janela normal nesse tamanho.
+    // Sem preferência salva, preservar a abertura em tela cheia já existente.
+    if (savedWindow) win.setFullScreen(false);
+    else win.setFullScreen(true);
+  });
   win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
 
   win.webContents.on('did-finish-load', () => {
@@ -267,6 +274,34 @@ ipcMain.handle('ui:apply', async () => {
 });
 
 // Controles da janela e ações do menu integrado à interface.
+function windowPreferencePath() {
+  return path.join(app.getPath('userData'), 'window-preference.json');
+}
+function readWindowPreference() {
+  try {
+    const value = JSON.parse(fs.readFileSync(windowPreferencePath(), 'utf8'));
+    const width = Number(value?.width), height = Number(value?.height);
+    if (Number.isFinite(width) && Number.isFinite(height) && width >= 1024 && height >= 700) return { width: Math.round(width), height: Math.round(height) };
+  } catch (_) {}
+  return null;
+}
+ipcMain.handle('window:get-size-preference', () => readWindowPreference());
+ipcMain.handle('window:set-size-preference', (_event, enabled) => {
+  const file = windowPreferencePath();
+  if (!enabled) {
+    try { fs.rmSync(file, { force: true }); } catch (_) {}
+    return { enabled: false };
+  }
+  if (!mainWindow || mainWindow.isDestroyed()) throw new Error('A janela principal não está disponível.');
+  const bounds = mainWindow.getBounds();
+  const preference = { width: Math.max(1024, Math.round(bounds.width)), height: Math.max(700, Math.round(bounds.height)) };
+  fs.writeFileSync(file, JSON.stringify(preference, null, 2), 'utf8');
+  mainWindow.setFullScreen(false);
+  mainWindow.setSize(preference.width, preference.height);
+  mainWindow.center();
+  return { enabled: true, ...preference };
+});
+
 ipcMain.handle('window:toggle-fullscreen', () => {
   if (!mainWindow || mainWindow.isDestroyed()) return false;
   mainWindow.setFullScreen(!mainWindow.isFullScreen());
