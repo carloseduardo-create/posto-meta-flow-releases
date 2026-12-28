@@ -65,12 +65,70 @@ const AuthenticatedApp = () => {
   }, [desktopShell, isAuthenticated, isOfflineSession, isOnlineAccountLinked, user]);
 
   useEffect(() => {
-    const update = () => setNetworkOnline(!!navigator.onLine);
-    window.addEventListener('online', update);
-    window.addEventListener('offline', update);
-    const timer = setInterval(async () => { try { setLastSyncError(await getSyncMeta('lastSyncError')); } catch {} }, 5000);
-    return () => { window.removeEventListener('online', update); window.removeEventListener('offline', update); clearInterval(timer); };
-  }, []);
+    if (!desktopShell) return undefined;
+
+    let active = true;
+    let checking = false;
+    let timer = null;
+    let controller = null;
+
+    // navigator.onLine apenas informa se existe uma interface de rede ativa.
+    // A confirmação é feita por uma requisição real ao serviço Base44.
+    const checkInternet = async () => {
+      if (!active || checking) return;
+      if (!navigator.onLine) {
+        controller?.abort();
+        setNetworkOnline(false);
+        return;
+      }
+
+      checking = true;
+      controller = new AbortController();
+      const timeout = window.setTimeout(() => controller?.abort(), 3500);
+
+      try {
+        await fetch('https://antique-posto-meta-flow.base44.app/', {
+          method: 'GET',
+          mode: 'no-cors',
+          cache: 'no-store',
+          signal: controller.signal
+        });
+        if (active) setNetworkOnline(true);
+      } catch (_) {
+        if (active) setNetworkOnline(false);
+      } finally {
+        window.clearTimeout(timeout);
+        checking = false;
+        controller = null;
+      }
+    };
+
+    const handleOffline = () => {
+      controller?.abort();
+      setNetworkOnline(false);
+    };
+    const handleOnline = () => { checkInternet(); };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+
+    // Faz uma verificação ao iniciar e repete a cada 5 segundos.
+    checkInternet();
+    timer = window.setInterval(() => {
+      checkInternet();
+      getSyncMeta('lastSyncError').then(value => {
+        if (active) setLastSyncError(value);
+      }).catch(() => {});
+    }, 5000);
+
+    return () => {
+      active = false;
+      if (timer) window.clearInterval(timer);
+      controller?.abort();
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [desktopShell]);
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
