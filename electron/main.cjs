@@ -217,10 +217,14 @@ ipcMain.handle('app:update-download', async () => {
   writeAppLog('Atualizador: solicitação de download recebida.');
   try {
     const files = await autoUpdater.downloadUpdate();
-    const version = downloadedUpdateInfo?.version || autoUpdater.updateInfo?.version || null;
-    writeAppLog(`Atualizador: downloadUpdate concluído; arquivos=${Array.isArray(files) ? files.length : 0}; versão=${version || 'não informada'}`);
-    if (downloadedUpdateInfo) return { status: 'downloaded', version: downloadedUpdateInfo.version };
-    return { status: 'downloading', version };
+    const version = downloadedUpdateInfo?.version || autoUpdater.updateInfo?.version || 'nova versão';
+    // A resolução desta Promise confirma que o pacote terminou de baixar.
+    // Guardamos a informação para que a tela possa oferecer a instalação mesmo
+    // se o evento update-downloaded e a resposta IPC chegarem em ordem diferente.
+    downloadedUpdateInfo = downloadedUpdateInfo || autoUpdater.updateInfo || { version };
+    writeAppLog(`Atualizador: downloadUpdate concluído; arquivos=${Array.isArray(files) ? files.length : 0}; versão=${version}`);
+    sendUpdateStatus({ status: 'downloaded', version });
+    return { status: 'downloaded', version };
   } catch (error) {
     writeAppLog(`Atualizador: falha no download: ${error?.stack || error?.message || error}`);
     throw error;
