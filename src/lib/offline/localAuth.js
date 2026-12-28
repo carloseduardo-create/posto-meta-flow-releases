@@ -93,6 +93,10 @@ export async function listOfflineUsers() {
 export async function setRememberedOfflineUser(userId, enabled) {
   if (!enabled) {
     await setSyncMeta('rememberedOfflineUserId', null);
+    // Mantém a sessão apenas na memória desta abertura; ao fechar o app,
+    // será solicitado o login novamente se o usuário não marcou a opção.
+    localStorage.removeItem(SESSION_KEY);
+    await setSyncMeta('activeOfflineUserId', null);
     return false;
   }
   const users = await dbGetAll('offlineUsers');
