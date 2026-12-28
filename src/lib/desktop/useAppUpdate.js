@@ -1,25 +1,33 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export function useAppUpdate() {
   const bridge = typeof window !== 'undefined' ? window.metaFlowDesktop : null;
   const [version, setVersion] = useState('');
   const [update, setUpdate] = useState({ status: 'idle' });
   const [busy, setBusy] = useState(false);
+  const downloadedRef = useRef(false);
 
   useEffect(() => {
     if (!bridge) return undefined;
     bridge.getVersion().then(setVersion).catch(() => {});
     if (!bridge.onAppUpdateStatus) return undefined;
-    return bridge.onAppUpdateStatus(payload => setUpdate(payload));
+    return bridge.onAppUpdateStatus(payload => {
+      if (payload?.status === 'downloaded') downloadedRef.current = true;
+      if (payload?.status === 'available') downloadedRef.current = false;
+      setUpdate(payload);
+    });
   }, [bridge]);
 
   const check = useCallback(async () => {
     if (!bridge) return;
     setBusy(true);
-    setUpdate({ status: 'checking' });
+    if (!downloadedRef.current) setUpdate({ status: 'checking' });
     try {
       const result = await bridge.checkForAppUpdate();
       if (result?.status === 'no-release') setUpdate(result);
+      else if (result?.status === 'downloaded') { downloadedRef.current = true; setUpdate(result); }
+      else if (result?.status === 'available' && !downloadedRef.current) setUpdate(result);
+      else if (result?.status === 'checked' && !downloadedRef.current) setUpdate({ status: 'not-available', version: result.version });
     } catch (e) {
       setUpdate({ status: 'error', message: e?.message || 'Não foi possível consultar atualizações.' });
     } finally {
@@ -30,9 +38,11 @@ export function useAppUpdate() {
   const download = useCallback(async () => {
     if (!bridge) return;
     setBusy(true);
+    downloadedRef.current = false;
+    setUpdate({ status: 'downloading', percent: 0 });
     try {
-      await bridge.downloadAppUpdate();
-      setUpdate({ status: 'downloading', percent: 0 });
+      const result = await bridge.downloadAppUpdate();
+      if (result?.status === 'downloaded') { downloadedRef.current = true; setUpdate(result); }
     } catch (e) {
       setUpdate({ status: 'error', message: e?.message || 'Não foi possível baixar a atualização.' });
     } finally {
@@ -43,8 +53,8 @@ export function useAppUpdate() {
   const install = useCallback(async () => {
     if (!bridge) return;
     try {
-      await bridge.installAppUpdate();
       setUpdate({ status: 'installing' });
+      await bridge.installAppUpdate();
     } catch (e) {
       setUpdate({ status: 'error', message: e?.message || 'Não foi possível instalar a atualização.' });
     }
