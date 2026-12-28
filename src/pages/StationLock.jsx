@@ -155,7 +155,7 @@ export default function StationLock() {
           {isAdmin && (
             <Link
               to="/codigo-fonte"
-              className="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-md transition-colors hover:bg-orange-600"
             >
               <Code2 className="w-3.5 h-3.5" /> Código-fonte do app
             </Link>
