@@ -72,8 +72,8 @@ const AuthenticatedApp = () => {
     let timer = null;
     let controller = null;
 
-    // navigator.onLine apenas informa se existe uma interface de rede ativa.
-    // A confirmação é feita por uma requisição real ao serviço Base44.
+    // navigator.onLine pode continuar true quando o cabo é removido.
+    // Confirmamos conectividade real por dois serviços independentes.
     const checkInternet = async () => {
       if (!active || checking) return;
       if (!navigator.onLine) {
@@ -83,23 +83,28 @@ const AuthenticatedApp = () => {
       }
 
       checking = true;
-      controller = new AbortController();
-      const timeout = window.setTimeout(() => controller?.abort(), 3500);
+      const currentController = new AbortController();
+      controller = currentController;
+      const timeout = window.setTimeout(() => currentController.abort(), 2500);
+      const endpoints = [
+        'https://www.google.com/generate_204',
+        'https://cloudflare.com/cdn-cgi/trace'
+      ];
 
       try {
-        await fetch('https://antique-posto-meta-flow.base44.app/', {
+        await Promise.any(endpoints.map(url => fetch(url, {
           method: 'GET',
           mode: 'no-cors',
           cache: 'no-store',
-          signal: controller.signal
-        });
-        if (active) setNetworkOnline(true);
+          signal: currentController.signal
+        })));
+        if (active && navigator.onLine) setNetworkOnline(true);
       } catch (_) {
         if (active) setNetworkOnline(false);
       } finally {
         window.clearTimeout(timeout);
         checking = false;
-        controller = null;
+        if (controller === currentController) controller = null;
       }
     };
 
@@ -107,13 +112,15 @@ const AuthenticatedApp = () => {
       controller?.abort();
       setNetworkOnline(false);
     };
-    const handleOnline = () => { checkInternet(); };
+    const handleOnline = () => {
+      setNetworkOnline(false);
+      checkInternet();
+    };
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
-
-    // Faz uma verificação ao iniciar e repete a cada 5 segundos.
     checkInternet();
+
     timer = window.setInterval(() => {
       checkInternet();
       getSyncMeta('lastSyncError').then(value => {
