@@ -33,6 +33,7 @@ import { useNavigate } from 'react-router-dom';
 import SyncService from '@/components/SyncService';
 import { isDesktopShell } from '@/lib/desktop/isDesktopShell';
 import UpdateDataPanel from '@/components/UpdateDataPanel';
+import DesktopMenuBar from '@/components/desktop/DesktopMenuBar';
 import { getOfflineSession } from '@/lib/offline/localAuth';
 import { getSyncMeta } from '@/lib/offline/localDb';
 
@@ -172,6 +173,7 @@ function App() {
 
   return (
     <>
+      <DesktopMenuBar />
       {!splashDone && <SplashScreen onDone={() => setSplashDone(true)} />}
       <AuthProvider>
         <QueryClientProvider client={queryClientInstance}>
