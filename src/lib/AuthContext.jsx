@@ -35,7 +35,13 @@ export const AuthProvider = ({ children }) => {
     setUser(localUser);
     setIsAuthenticated(true);
     setIsOfflineSession(true);
-    try { setIsOnlineAccountLinked(!!(await getSyncMeta('linkedOnlineAccount'))); } catch { setIsOnlineAccountLinked(false); }
+    try {
+      const linked = await getSyncMeta('linkedOnlineAccount');
+      if (linked?.email?.toLowerCase() === META_BASE_TEST_ACCOUNT.email.toLowerCase() && linked.source !== 'base-meta-default') {
+        await setSyncMeta('linkedOnlineAccount', { ...linked, source: 'base-meta-default' });
+      }
+      setIsOnlineAccountLinked(!!linked);
+    } catch { setIsOnlineAccountLinked(false); }
     setAuthError(null);
     setAuthChecked(true);
     setIsLoadingAuth(false);
