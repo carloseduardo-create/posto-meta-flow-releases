@@ -347,4 +347,44 @@ ipcMain.handle('account:clear-linked-password', () => {
   return { cleared: true };
 });
 
+// Senhas de usuários offline também ficam criptografadas pelo Windows.
+// O arquivo guarda um mapa por e-mail para permitir várias contas neste PC.
+function offlineCredentialsPath() {
+  return path.join(app.getPath('userData'), 'offline-credentials.bin');
+}
+function readOfflineCredentials() {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return {};
+    const encrypted = fs.readFileSync(offlineCredentialsPath());
+    return JSON.parse(safeStorage.decryptString(encrypted)) || {};
+  } catch (_) {
+    return {};
+  }
+}
+function writeOfflineCredentials(credentials) {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('A criptografia segura do Windows não está disponível neste computador.');
+  const encrypted = safeStorage.encryptString(JSON.stringify(credentials));
+  fs.writeFileSync(offlineCredentialsPath(), encrypted);
+}
+ipcMain.handle('account:save-offline-credentials', (_event, payload) => {
+  if (!payload || typeof payload.email !== 'string' || typeof payload.password !== 'string' || !payload.password) {
+    throw new Error('Dados da conta offline inválidos.');
+  }
+  const credentials = readOfflineCredentials();
+  credentials[payload.email.trim().toLowerCase()] = payload.password;
+  writeOfflineCredentials(credentials);
+  return { saved: true };
+});
+ipcMain.handle('account:get-offline-password', (_event, email) => {
+  if (typeof email !== 'string') return null;
+  return readOfflineCredentials()[email.trim().toLowerCase()] || null;
+});
+ipcMain.handle('account:clear-offline-credentials', (_event, email) => {
+  if (typeof email !== 'string') return { cleared: false };
+  const credentials = readOfflineCredentials();
+  delete credentials[email.trim().toLowerCase()];
+  writeOfflineCredentials(credentials);
+  return { cleared: true };
+});
+
 ipcMain.handle('app:quit', () => { app.quit(); });
