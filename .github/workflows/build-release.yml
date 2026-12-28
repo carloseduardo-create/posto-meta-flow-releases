@@ -2,8 +2,8 @@ name: Build and publish Posto Meta Flow Desktop
 
 on:
   push:
-    tags:
-      - 'v*'
+    branches:
+      - main
     paths:
       - '.github/PUBLISH-1.6.3'
   workflow_dispatch:
