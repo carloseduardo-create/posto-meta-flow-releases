@@ -24,6 +24,8 @@ let bootTimer = null;
 let recoveryAttempted = false;
 let downloadedUpdateInfo = null;
 let adminAuthorized = false;
+let adminFailedAttempts = 0;
+let adminBlockedUntil = 0;
 
 
 
@@ -211,14 +213,25 @@ ipcMain.handle('app:get-version', () => app.getVersion());
 
 // Acesso administrativo local do Desktop. A validação ocorre no processo principal.
 // O hash evita manter a senha em texto puro no código-fonte.
-const ADMIN_CREDENTIALS_SHA256 = 'bc5ed0f37621ffcb0d00c46addc6f22f901a3512a89a71e7e3ecba8b61d33384';
+const ADMIN_CREDENTIALS_SHA256 = 'd9e7c26a1aa6b13f24fbb1aa607a9614e417f90e25ff3a75fd99f421b2341c21';
 ipcMain.handle('admin:authenticate', (_event, payload) => {
-  const username = String(payload?.username || '').trim();
+  if (Date.now() < adminBlockedUntil) return { authenticated: false, temporarilyBlocked: true };
+  const username = String(payload?.username || '').trim().toLowerCase();
   const password = String(payload?.password || '');
   const supplied = crypto.createHash('sha256').update(`${username}:${password}`).digest();
   const expected = Buffer.from(ADMIN_CREDENTIALS_SHA256, 'hex');
   adminAuthorized = supplied.length === expected.length && crypto.timingSafeEqual(supplied, expected);
-  return { authenticated: adminAuthorized };
+  if (adminAuthorized) {
+    adminFailedAttempts = 0;
+    adminBlockedUntil = 0;
+  } else {
+    adminFailedAttempts += 1;
+    if (adminFailedAttempts >= 5) {
+      adminBlockedUntil = Date.now() + 30000;
+      adminFailedAttempts = 0;
+    }
+  }
+  return { authenticated: adminAuthorized, temporarilyBlocked: Date.now() < adminBlockedUntil };
 });
 ipcMain.handle('admin:is-authenticated', () => adminAuthorized);
 ipcMain.handle('admin:logout', () => { adminAuthorized = false; return { loggedOut: true }; });
