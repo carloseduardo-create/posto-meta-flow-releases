@@ -17,8 +17,8 @@ const navItems = [
 
 export default function MobileNav() {
   const location = useLocation();
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const { user, isAdminGeneral } = useAuth();
+  const isAdmin = user?.role === 'admin' || isAdminGeneral;
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 px-2 py-1.5 flex justify-around"
