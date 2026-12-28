@@ -1,7 +1,7 @@
 {
   "name": "posto-meta-flow-desktop",
   "productName": "Posto Meta Flow",
-  "version": "1.6.5",
+  "version": "1.6.6",
   "private": true,
   "type": "module",
   "description": "Posto Meta Flow Desktop - metas, vendas e projecoes do Posto 29",
@@ -135,7 +135,6 @@
         }
       ],
       "artifactName": "Posto-Meta-Flow-Setup-${version}.${ext}",
-      "signAndEditExecutable": false,
       "icon": "build/icon.ico"
     },
     "nsis": {
