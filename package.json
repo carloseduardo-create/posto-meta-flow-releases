@@ -1,7 +1,7 @@
 {
   "name": "posto-meta-flow-desktop",
   "productName": "Posto Meta Flow",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "private": true,
   "type": "module",
   "description": "Posto Meta Flow Desktop - metas, vendas e projecoes do Posto 29",
@@ -119,6 +119,10 @@
       {
         "from": "dist",
         "to": "app-dist"
+      },
+      {
+        "from": "build/icon.ico",
+        "to": "app-icon.ico"
       }
     ],
     "win": {
@@ -131,7 +135,8 @@
         }
       ],
       "artifactName": "Posto-Meta-Flow-Setup-${version}.${ext}",
-      "signAndEditExecutable": false
+      "signAndEditExecutable": false,
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
@@ -140,7 +145,10 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Posto Meta Flow",
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
     },
     "publish": [
       {
