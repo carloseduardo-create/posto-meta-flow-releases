@@ -41,7 +41,7 @@ export default function StationLock() {
         <StationComparison />
         {desktop && (
           <div className="flex justify-start mb-5">
-            <Button type="button" variant="outline" onClick={() => logout(true)} className="gap-2">
+            <Button type="button" variant="outline" onClick={() => logout(true)} className="gap-2 rounded-full bg-orange-500 text-white border-orange-600 hover:bg-orange-600 hover:text-white shadow-md">
               <LogOut className="w-4 h-4" /> Voltar para seleção de conta online/offline
             </Button>
           </div>
