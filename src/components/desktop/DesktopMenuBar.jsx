@@ -58,7 +58,7 @@ export default function DesktopMenuBar() {
     const api = window.metaFlowDesktop;
     switch (action) {
       case 'reload': return api?.reload?.();
-      case 'quit': return window.close();
+      case 'quit': return api?.quit?.();
       case 'fullscreen': {
         const state = await api?.toggleFullscreen?.();
         setFullscreen(!!state);
