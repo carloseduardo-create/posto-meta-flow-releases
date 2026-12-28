@@ -187,7 +187,7 @@ export const AuthProvider = ({ children }) => {
   const loginAdmin = async ({ username, password }) => {
     if (!desktop || !window.metaFlowDesktop?.authenticateAdmin) throw new Error('Acesso administrativo disponível somente no aplicativo Windows.');
     const result = await window.metaFlowDesktop.authenticateAdmin({ username, password });
-    if (!result?.authenticated) throw new Error('Usuário ou senha administrativa incorretos.');
+    if (!result?.authenticated) throw new Error(result?.temporarilyBlocked ? 'Muitas tentativas. Aguarde 30 segundos e tente novamente.' : 'Usuário ou senha administrativa incorretos.');
     setUser({ id: 'local-admin-general', name: 'Administrador Geral', full_name: 'Administrador Geral', role: 'admin', isAdminGeneral: true });
     setIsAuthenticated(true);
     setIsOfflineSession(false);
