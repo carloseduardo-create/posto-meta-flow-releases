@@ -119,6 +119,10 @@
       {
         "from": "dist",
         "to": "app-dist"
+      },
+      {
+        "from": "build/icon.ico",
+        "to": "app-icon.ico"
       }
     ],
     "win": {
