@@ -21,6 +21,7 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isOfflineSession, setIsOfflineSession] = useState(false);
   const [isOnlineAccountLinked, setIsOnlineAccountLinked] = useState(false);
+  const [isAdminGeneral, setIsAdminGeneral] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [isLoadingPublicSettings, setIsLoadingPublicSettings] = useState(true);
   const [authError, setAuthError] = useState(null);
@@ -177,6 +178,21 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  const loginAdmin = async ({ username, password }) => {
+    if (!desktop || !window.metaFlowDesktop?.authenticateAdmin) throw new Error('Acesso administrativo disponível somente no aplicativo Windows.');
+    const result = await window.metaFlowDesktop.authenticateAdmin({ username, password });
+    if (!result?.authenticated) throw new Error('Usuário ou senha administrativa incorretos.');
+    setUser({ id: 'local-admin-general', name: 'Administrador Geral', full_name: 'Administrador Geral', role: 'admin', isAdminGeneral: true });
+    setIsAuthenticated(true);
+    setIsOfflineSession(false);
+    setIsAdminGeneral(true);
+    setIsLoadingAuth(false);
+    setIsLoadingPublicSettings(false);
+    setAuthChecked(true);
+    setAuthError(null);
+    return true;
+  };
+
   const establishOnlineSession = async (email) => {
     const session = { email: String(email || '').trim().toLowerCase(), name: String(email || '').trim(), online: true, connectedAt: new Date().toISOString() };
     await setSyncMeta('desktopOnlineSession', session);
@@ -251,6 +267,7 @@ export const AuthProvider = ({ children }) => {
     const linked = {
       email: String(email || '').trim().toLowerCase(),
       name: '',
+      source: useBaseAccount ? 'base-meta-default' : 'custom',
       linkedAt: new Date().toISOString()
     };
     await setSyncMeta('linkedOnlineAccount', linked);
@@ -265,6 +282,17 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = (shouldRedirect = true) => {
+    if (isAdminGeneral) {
+      window.metaFlowDesktop?.logoutAdmin?.().catch(() => {});
+      setIsAdminGeneral(false);
+      setUser(null);
+      setIsAuthenticated(false);
+      setIsOfflineSession(false);
+      setAuthChecked(true);
+      setAuthError(null);
+      if (shouldRedirect) window.location.hash = '#/login';
+      return;
+    }
     if (isOfflineSession) {
       clearOfflineSession().catch(() => {});
       setUser(null);
@@ -313,6 +341,8 @@ export const AuthProvider = ({ children }) => {
       appPublicSettings,
       authChecked,
       isOnlineAccountLinked,
+      isAdminGeneral,
+      loginAdmin,
       linkOnlineAccount,
       unlinkOnlineAccount,
       loginOffline,
