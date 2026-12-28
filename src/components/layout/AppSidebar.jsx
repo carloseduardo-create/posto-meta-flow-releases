@@ -24,9 +24,9 @@ const navItems = [
 export default function AppSidebar({ collapsed, onToggle }) {
   const location = useLocation();
   const { activeStation, lock } = useStation();
-  const { user, logout } = useAuth();
+  const { user, logout, isAdminGeneral } = useAuth();
   const [pwDialogOpen, setPwDialogOpen] = useState(false);
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || isAdminGeneral;
   const { theme, toggleTheme } = useTheme();
 
   return (
