@@ -22,7 +22,10 @@ const MENUS = [
     { divider: true },
     { label: 'Aumentar zoom', icon: ZoomIn, action: 'zoomIn', shortcut: 'Ctrl++' },
     { label: 'Diminuir zoom', icon: ZoomOut, action: 'zoomOut', shortcut: 'Ctrl+-' },
-    { label: 'Zoom padrão', action: 'zoomReset' }
+    { label: 'Zoom padrão', action: 'zoomReset' },
+    { divider: true },
+    { label: 'Fixar tamanho atual da janela', action: 'saveWindowSize' },
+    { label: 'Remover tamanho fixado', action: 'clearWindowSize' }
   ]},
   { label: 'Window', icon: PanelsTopLeft, items: [
     { label: 'Minimizar', icon: Minus, action: 'minimize' },
@@ -45,10 +48,22 @@ export default function DesktopMenuBar() {
     const keydown = event => {
       if (event.key === 'Escape') setOpened(null);
       if (event.key === 'F11') { event.preventDefault(); run('fullscreen'); }
+      if (event.ctrlKey || event.metaKey) {
+        const key = event.key;
+        if (key === '+' || key === '=' || event.code === 'NumpadAdd') { event.preventDefault(); run('zoomIn'); }
+        else if (key === '-' || key === '_' || event.code === 'NumpadSubtract') { event.preventDefault(); run('zoomOut'); }
+        else if (key === '0' || event.code === 'Numpad0') { event.preventDefault(); run('zoomReset'); }
+      }
+    };
+    const wheel = event => {
+      if (!(event.ctrlKey || event.metaKey)) return;
+      event.preventDefault();
+      run(event.deltaY < 0 ? 'zoomIn' : 'zoomOut');
     };
     document.addEventListener('mousedown', outside);
     window.addEventListener('keydown', keydown);
-    return () => { document.removeEventListener('mousedown', outside); window.removeEventListener('keydown', keydown); };
+    window.addEventListener('wheel', wheel, { passive: false });
+    return () => { document.removeEventListener('mousedown', outside); window.removeEventListener('keydown', keydown); window.removeEventListener('wheel', wheel); };
   }, [desktop]);
 
   if (!desktop) return null;
@@ -69,6 +84,20 @@ export default function DesktopMenuBar() {
       case 'zoomIn': return api?.setZoom?.('in');
       case 'zoomOut': return api?.setZoom?.('out');
       case 'zoomReset': return api?.setZoom?.('reset');
+      case 'saveWindowSize': {
+        const accepted = window.confirm('Deseja salvar o tamanho atual da janela como padrão? Nas próximas vezes, o Posto Meta Flow abrirá nesse tamanho, em modo janela.');
+        if (!accepted) return;
+        const result = await api?.setWindowSizePreference?.(true);
+        if (result?.enabled) window.alert(`Tamanho salvo: ${result.width} × ${result.height} pixels. O programa abrirá nesse tamanho nas próximas inicializações.`);
+        return;
+      }
+      case 'clearWindowSize': {
+        const accepted = window.confirm('Remover o tamanho salvo? O programa voltará a abrir em tela cheia.');
+        if (!accepted) return;
+        await api?.setWindowSizePreference?.(false);
+        window.alert('Tamanho fixado removido. O programa voltará a abrir em tela cheia.');
+        return;
+      }
       case 'undo': case 'redo': case 'cut': case 'copy': case 'paste': case 'selectAll': {
         const commands = { undo: 'undo', redo: 'redo', cut: 'cut', copy: 'copy', paste: 'paste', selectAll: 'selectAll' };
         document.execCommand(commands[action]);
