@@ -109,7 +109,7 @@ const AuthenticatedApp = () => {
               <span className="text-muted-foreground">{offlineAccount?.email || user?.email || ''}</span>
             </div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-100 px-3 py-1.5 font-bold text-amber-900"><span className="h-2 w-2 rounded-full bg-amber-600" /> CONTA OFFLINE ATIVA</span>
-            <span className={`rounded-full px-2.5 py-1.5 font-medium ${isOnlineAccountLinked || linkedAccount ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>{isOnlineAccountLinked || linkedAccount ? `Sincronização vinculada${linkedAccount?.email ? `: ${linkedAccount.email}` : ''}` : 'Conta Base44 não vinculada'}</span>
+            <span className={`rounded-full px-2.5 py-1.5 font-medium ${isOnlineAccountLinked || linkedAccount ? 'bg-emerald-100 text-emerald-800' : 'bg-muted text-muted-foreground'}`}>{isOnlineAccountLinked || linkedAccount ? `Sincronização vinculada${linkedAccount?.email ? `: ${linkedAccount.source === 'base-meta-default' ? 'Conta padrão do programa · ' : ''}${linkedAccount.email}` : ''}` : 'Conta Base44 não vinculada'}</span>
             {lastSyncError?.message && <span className="max-w-[260px] truncate text-red-700" title={lastSyncError.message}>Falha na sincronização: {lastSyncError.message}</span>}
           </div>
         ) : (
