@@ -200,7 +200,7 @@ const AuthenticatedApp = () => {
         <Route
           path="/codigo-fonte"
           element={
-            isAdminGeneral ? (
+            (isAdminGeneral && user?.id === 'local-admin-general') ? (
               <Suspense fallback={<div className="p-6 text-xs text-muted-foreground">Carregando código-fonte...</div>}>
                 <SourceCode />
               </Suspense>
