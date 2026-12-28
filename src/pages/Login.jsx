@@ -63,13 +63,22 @@ export default function Login() {
     }
   };
 
+  const selectOfflineAccount = async (account) => {
+    setEmail(account.email);
+    setPassword('');
+    try {
+      const savedPassword = await window.metaFlowDesktop?.getSavedOfflinePassword?.(account.email);
+      if (savedPassword) setPassword(savedPassword);
+    } catch (_) {}
+  };
+
   const handleOffline = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
       const localUser = await loginOffline({ email, password });
-      await rememberOfflineAccount(localUser.id, rememberThisDevice);
+      await rememberOfflineAccount(localUser.id, rememberThisDevice, { email: localUser.email, password });
       navigate('/', { replace: true });
     } catch (err) {
       setError(err?.message || 'Não foi possível entrar no acesso offline.');
@@ -84,7 +93,7 @@ export default function Login() {
     setLoading(true);
     try {
       const localUser = await createOfflineUser({ name, email, password });
-      await rememberOfflineAccount(localUser.id, rememberThisDevice);
+      await rememberOfflineAccount(localUser.id, rememberThisDevice, { email: localUser.email, password });
       navigate('/', { replace: true });
     } catch (err) {
       setError(err?.message || 'Não foi possível criar o acesso offline.');
@@ -140,7 +149,7 @@ export default function Login() {
             <div className="space-y-1">
               {offlineAccounts.map(account => (
                 <button key={account.id} type="button"
-                  onClick={() => setEmail(account.email)}
+                  onClick={() => selectOfflineAccount(account)}
                   className={`flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-xs transition-colors hover:border-primary hover:bg-primary/5 ${email === account.email ? 'border-primary bg-primary/5' : 'border-border'}`}>
                   <span><span className="block font-medium text-foreground">{account.name}</span><span className="text-muted-foreground">{account.email}</span></span>
                   <span className="text-primary">Selecionar</span>

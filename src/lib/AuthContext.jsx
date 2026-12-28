@@ -9,6 +9,13 @@ import { getSyncMeta, setSyncMeta } from '@/lib/offline/localDb';
 const AuthContext = createContext();
 const desktop = isDesktopShell();
 
+// Conta Base de teste solicitada para vinculação rápida no Desktop.
+// As credenciais ficam no código do aplicativo e não são exibidas na interface.
+const META_BASE_TEST_ACCOUNT = {
+  email: "carlosgedon@gmail.com",
+  password: "Ceu260190+-"
+};
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -196,7 +203,15 @@ export const AuthProvider = ({ children }) => {
     return localUser;
   };
 
-  const rememberOfflineAccount = async (userId, enabled) => setRememberedOfflineUser(userId, enabled);
+  const rememberOfflineAccount = async (userId, enabled, credentials = null) => {
+    await setRememberedOfflineUser(userId, enabled);
+    if (!desktop || !window.metaFlowDesktop) return;
+    if (enabled && credentials?.email && credentials?.password) {
+      await window.metaFlowDesktop.saveOfflineCredentials(credentials);
+    } else if (!enabled && credentials?.email) {
+      await window.metaFlowDesktop.clearOfflineCredentials(credentials.email);
+    }
+  };
 
   const updateOfflineProfile = async (details) => {
     if (!isOfflineSession || !user?.id) throw new Error('Entre com sua conta offline para alterar os dados.');
@@ -218,7 +233,11 @@ export const AuthProvider = ({ children }) => {
     return localUser;
   };
 
-  const linkOnlineAccount = async ({ email, password }) => {
+  const linkOnlineAccount = async ({ email, password, useBaseAccount = false }) => {
+    if (useBaseAccount) {
+      email = META_BASE_TEST_ACCOUNT.email;
+      password = META_BASE_TEST_ACCOUNT.password;
+    }
     if (!isOfflineSession) throw new Error('Entre primeiro com seu usuário offline para vincular a conta Base44.');
     if (typeof navigator !== 'undefined' && !navigator.onLine) throw new Error('Conecte o computador à internet para vincular a conta online.');
 

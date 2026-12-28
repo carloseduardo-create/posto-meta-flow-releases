@@ -13,6 +13,7 @@ export default function SyncSection() {
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showOwnAccount, setShowOwnAccount] = useState(false);
 
   const refreshPending = async () => {
     try { setPending((await getOutbox()).length); } catch { setPending(0); }
@@ -53,6 +54,19 @@ export default function SyncSection() {
     }
   };
 
+  const connectBase = async () => {
+    setBusy(true);
+    setMessage('Conectando com a conta Base do Meta...');
+    try {
+      const info = await linkOnlineAccount({ useBaseAccount: true });
+      setMessage(`Conta Base vinculada: ${info.email}. A sincronização ocorre a cada 30 segundos.`);
+    } catch (err) {
+      setMessage(err?.message || 'Não foi possível vincular a conta Base.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const disconnect = async () => {
     setBusy(true);
     try {
@@ -85,13 +99,21 @@ export default function SyncSection() {
               <Unlink className="w-3.5 h-3.5" /> Desvincular conta
             </Button>
           ) : (
-            <form onSubmit={connect} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-              <Input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="E-mail Base44" className="h-8 text-xs" />
-              <Input type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Senha" className="h-8 text-xs" />
-              <Button size="sm" type="submit" disabled={busy}>
-                <Link2 className="w-3.5 h-3.5" /> Vincular
+            <div className="space-y-2">
+              <Button size="sm" onClick={connectBase} disabled={busy} className="w-full sm:w-auto">
+                <Link2 className="w-3.5 h-3.5" /> Usar conta Base do Meta
               </Button>
-            </form>
+              <Button size="sm" variant="outline" onClick={() => setShowOwnAccount(v => !v)} disabled={busy} className="w-full sm:w-auto">
+                Vincular nova conta ou conta própria
+              </Button>
+              {showOwnAccount && <form onSubmit={connect} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                <Input type="email" required value={email} onChange={e => setEmail(e.target.value)} placeholder="E-mail Base44" className="h-8 text-xs" />
+                <Input type="password" required value={password} onChange={e => setPassword(e.target.value)} placeholder="Senha" className="h-8 text-xs" />
+                <Button size="sm" type="submit" disabled={busy}>
+                  <Link2 className="w-3.5 h-3.5" /> Vincular
+                </Button>
+              </form>}
+            </div>
           )}
         </div>
       )}
