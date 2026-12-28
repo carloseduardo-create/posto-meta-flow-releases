@@ -39,7 +39,7 @@ export default function SplashScreen({ onDone }) {
           style={{ background: '#050a16' }}
         >
           <img
-            src="./brand/posto-meta-flow-splash.svg"
+            src="/brand/posto-meta-flow-splash.webp"
             alt="Posto Meta Flow"
             className="absolute inset-0 h-full w-full object-cover"
           />
