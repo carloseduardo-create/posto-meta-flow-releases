@@ -1,7 +1,9 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('metaFlowDesktop', {
-  getVersion: () => ipcRenderer.invoke('app:get-version'),\n  saveLinkedAccountPassword: payload => ipcRenderer.invoke('account:save-linked-password', payload),\n  clearLinkedAccountPassword: () => ipcRenderer.invoke('account:clear-linked-password'),
+  getVersion: () => ipcRenderer.invoke('app:get-version'),
+  saveLinkedAccountPassword: payload => ipcRenderer.invoke('account:save-linked-password', payload),
+  clearLinkedAccountPassword: () => ipcRenderer.invoke('account:clear-linked-password'),
   quit: () => ipcRenderer.invoke('app:quit'),
   toggleFullscreen: () => ipcRenderer.invoke('window:toggle-fullscreen'),
   isFullscreen: () => ipcRenderer.invoke('window:is-fullscreen'),
