@@ -14,7 +14,7 @@ export default function StationLock() {
   const { unlock } = useStation();
   const { user, logout, isAdminGeneral } = useAuth();
   const desktop = isDesktopShell();
-  const canViewSourceCode = isAdminGeneral;
+  const canViewSourceCode = desktop && isAdminGeneral && user?.id === 'local-admin-general';
   const [selectedStation, setSelectedStation] = useState(null);
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
