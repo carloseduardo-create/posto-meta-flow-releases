@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
@@ -8,9 +8,10 @@ import { Label } from '@/components/ui/label';
 import { Fuel, Mail, Lock, Eye, EyeOff, WifiOff, UserPlus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { isDesktopShell } from '@/lib/desktop/isDesktopShell';
+import { listOfflineUsers } from '@/lib/offline/localAuth';
 
 export default function Login() {
-  const { loginOffline, createOfflineUser, establishOnlineSession } = useAuth();
+  const { loginOffline, createOfflineUser, establishOnlineSession, rememberOfflineAccount } = useAuth();
   const navigate = useNavigate();
   const desktop = isDesktopShell();
   const [mode, setMode] = useState('online');
@@ -20,8 +21,17 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [offlineAccounts, setOfflineAccounts] = useState([]);
+  const [rememberThisDevice, setRememberThisDevice] = useState(true);
 
   const offlineMode = desktop && mode === 'offline';
+
+  useEffect(() => {
+    if (!offlineMode) return;
+    let active = true;
+    listOfflineUsers().then(accounts => { if (active) setOfflineAccounts(accounts); }).catch(() => {});
+    return () => { active = false; };
+  }, [offlineMode]);
 
   const switchMode = (next) => {
     setMode(next);
@@ -58,7 +68,8 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      await loginOffline({ email, password });
+      const localUser = await loginOffline({ email, password });
+      await rememberOfflineAccount(localUser.id, rememberThisDevice);
       navigate('/', { replace: true });
     } catch (err) {
       setError(err?.message || 'Não foi possível entrar no acesso offline.');
@@ -72,7 +83,8 @@ export default function Login() {
     setError('');
     setLoading(true);
     try {
-      await createOfflineUser({ name, email, password });
+      const localUser = await createOfflineUser({ name, email, password });
+      await rememberOfflineAccount(localUser.id, rememberThisDevice);
       navigate('/', { replace: true });
     } catch (err) {
       setError(err?.message || 'Não foi possível criar o acesso offline.');
@@ -122,6 +134,22 @@ export default function Login() {
           </div>
         )}
 
+        {offlineMode && offlineAccounts.length > 0 && (
+          <div className="space-y-2 rounded-lg border border-border p-3">
+            <div className="text-xs font-semibold text-foreground">Contas offline cadastradas neste computador</div>
+            <div className="space-y-1">
+              {offlineAccounts.map(account => (
+                <button key={account.id} type="button"
+                  onClick={() => setEmail(account.email)}
+                  className={`flex w-full items-center justify-between rounded-md border px-3 py-2 text-left text-xs transition-colors hover:border-primary hover:bg-primary/5 ${email === account.email ? 'border-primary bg-primary/5' : 'border-border'}`}>
+                  <span><span className="block font-medium text-foreground">{account.name}</span><span className="text-muted-foreground">{account.email}</span></span>
+                  <span className="text-primary">Selecionar</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <form onSubmit={offlineMode ? handleOffline : handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label className="text-xs font-medium">Email</Label>
@@ -159,6 +187,12 @@ export default function Login() {
               </button>
             </div>
           </div>
+          {offlineMode && (
+            <label className="flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
+              <input type="checkbox" checked={rememberThisDevice} onChange={e => setRememberThisDevice(e.target.checked)} className="mt-0.5 accent-primary" />
+              <span><span className="font-medium text-foreground">Manter conectado neste computador</span><span className="mt-0.5 block">Na próxima abertura, entrar automaticamente nesta conta. Qualquer pessoa que usar este perfil do Windows poderá acessá-la.</span></span>
+            </label>
+          )}
           {error && <p className="text-xs text-destructive">{error}</p>}
           <Button type="submit" className="w-full" disabled={loading}>
             {loading ? 'Conectando...' : offlineMode ? 'Entrar offline' : (desktop ? 'Entrar online' : 'Entrar')}
