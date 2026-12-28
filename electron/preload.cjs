@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('metaFlowDesktop', {
   getVersion: () => ipcRenderer.invoke('app:get-version'),
+  quit: () => ipcRenderer.invoke('app:quit'),
   toggleFullscreen: () => ipcRenderer.invoke('window:toggle-fullscreen'),
   isFullscreen: () => ipcRenderer.invoke('window:is-fullscreen'),
   minimize: () => ipcRenderer.invoke('window:minimize'),
