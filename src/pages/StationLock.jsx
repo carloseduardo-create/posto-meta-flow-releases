@@ -13,6 +13,7 @@ import StationComparison from '@/components/StationComparison';
 export default function StationLock() {
   const { unlock } = useStation();
   const { user, logout, isAdminGeneral } = useAuth();
+  const canAccessAllStations = isAdminGeneral || user?.role === 'admin';
   const desktop = isDesktopShell();
   const canViewSourceCode = desktop && isAdminGeneral && user?.id === 'local-admin-general';
   const [selectedStation, setSelectedStation] = useState(null);
@@ -24,6 +25,16 @@ export default function StationLock() {
     queryKey: ['stations'],
     queryFn: () => base44.entities.Station.filter({ active: true }, 'name')
   });
+
+  const handleSelectStation = (station) => {
+    setError('');
+    setPassword('');
+    if (canAccessAllStations) {
+      unlock(station, '');
+      return;
+    }
+    setSelectedStation(station);
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -51,7 +62,7 @@ export default function StationLock() {
             <Fuel className="w-8 h-8 text-foreground" />
           </div>
           <h1 className="text-2xl font-bold text-foreground">Selecione o Posto</h1>
-          <p className="text-sm text-muted-foreground mt-1">Escolha um posto e digite a senha de acesso</p>
+          <p className="text-sm text-muted-foreground mt-1">{canAccessAllStations ? 'Escolha um posto para acessar diretamente' : 'Escolha um posto e digite a senha de acesso'}</p>
         </div>
 
         {isLoading ? (
@@ -69,7 +80,7 @@ export default function StationLock() {
             {stations.map(station => (
               <button
                 key={station.id}
-                onClick={() => { setSelectedStation(station); setPassword(''); setError(''); }}
+                onClick={() => handleSelectStation(station)}
                 className="group flex items-center gap-4 p-5 rounded-2xl text-left transition-all hover:scale-[1.02]"
                 style={{ background: 'hsl(var(--surface-2))', border: '1px solid hsl(var(--surface-border))' }}
               >
@@ -101,11 +112,11 @@ export default function StationLock() {
                 </div>
                 <div>
                   <h3 className="font-bold text-foreground">{selectedStation.name}</h3>
-                  <p className="text-xs text-muted-foreground">Digite a senha de acesso</p>
+                  <p className="text-xs text-muted-foreground">{canAccessAllStations ? 'Acesso administrativo liberado' : 'Digite a senha de acesso'}</p>
                 </div>
               </div>
 
-              <div className="space-y-3">
+              {!canAccessAllStations && <div className="space-y-3">
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                   <input
@@ -140,7 +151,7 @@ export default function StationLock() {
                   <ArrowLeft className="w-3 h-3" />
                   Voltar para lista de postos
                 </button>
-              </div>
+              </div>}
             </div>
           </form>
         )}
