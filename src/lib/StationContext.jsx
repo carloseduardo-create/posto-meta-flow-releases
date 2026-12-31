@@ -15,12 +15,15 @@ export function StationProvider({ children }) {
   useEffect(() => {
     // Nunca reutilizar um posto desbloqueado por outra conta na mesma sessão.
     setActiveStation(null);
-    sessionStorage.removeItem(STORAGE_KEY);
-    if (canAccessAllStations) {
-      const stored = sessionStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        try { setActiveStation(JSON.parse(stored)); } catch {}
-      }
+    const stored = sessionStorage.getItem(STORAGE_KEY);
+    if (canAccessAllStations && stored) {
+      try {
+        const saved = JSON.parse(stored);
+        if (saved?.userKey === userKey && saved?.station?.id) setActiveStation(saved.station);
+        else sessionStorage.removeItem(STORAGE_KEY);
+      } catch { sessionStorage.removeItem(STORAGE_KEY); }
+    } else {
+      sessionStorage.removeItem(STORAGE_KEY);
     }
     setIsLoading(false);
   }, [userKey, canAccessAllStations]);
@@ -28,7 +31,7 @@ export function StationProvider({ children }) {
   const unlock = useCallback((station, password) => {
     if (canAccessAllStations || station.access_password === password) {
       setActiveStation(station);
-      if (canAccessAllStations) sessionStorage.setItem(STORAGE_KEY, JSON.stringify(station));
+      if (canAccessAllStations) sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ station, userKey }));
       else sessionStorage.removeItem(STORAGE_KEY);
       return true;
     }
