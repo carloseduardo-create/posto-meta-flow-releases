@@ -240,13 +240,8 @@ function App() {
   const Router = window.location.protocol === 'file:' ? HashRouter : BrowserRouter;
   const desktopShell = isDesktopShell();
 
-  // Toda inicialização do aplicativo Windows começa no login,
-  // mesmo que exista uma sessão anterior salva no computador.
-  useEffect(() => {
-    if (desktopShell && window.location.hash !== '#/login') {
-      window.location.hash = '#/login';
-    }
-  }, [desktopShell]);
+  // No Desktop, respeita a sessão persistida pelo AuthProvider.
+  // O login só será solicitado quando não houver uma sessão válida salva.
 
   return (
     <>
