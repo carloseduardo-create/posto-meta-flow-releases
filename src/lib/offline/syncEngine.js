@@ -30,22 +30,43 @@ async function remapLocalId(entity, local, remote) {
   }
 }
 
-async function resolveRefs(value, entity) {
-  if (Array.isArray(value)) return Promise.all(value.map(v => resolveRefs(v, entity)));
+async function resolveRefs(value) {
+  if (Array.isArray(value)) return Promise.all(value.map(v => resolveRefs(v)));
   if (!value || typeof value !== 'object') return value;
   const out = {};
   for (const [k, v] of Object.entries(value)) {
     if (typeof v === 'string' && v.startsWith('local_')) {
       let found = null;
+      const links = await dbGetAll('remoteLinks');
       for (const e of ENTITIES) {
-        const links = await dbGetAll('remoteLinks');
         const link = links.find(x => x.entity === e && x.localId === v)?.remoteId;
         if (link) { found = link; break; }
       }
       out[k] = found || v;
-    } else out[k] = await resolveRefs(v, entity);
+    } else out[k] = await resolveRefs(v);
   }
   return out;
+}
+
+function hasUnresolvedLocalId(value) {
+  if (Array.isArray(value)) return value.some(hasUnresolvedLocalId);
+  if (!value || typeof value !== 'object') return typeof value === 'string' && value.startsWith('local_');
+  return Object.values(value).some(hasUnresolvedLocalId);
+}
+
+function normalizeStationName(value) {
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
+}
+
+async function findMatchingRemoteStation(data) {
+  const name = normalizeStationName(data?.name);
+  if (!name) return null;
+  const rows = await remoteBase44.entities.Station.filter({});
+  const matches = (rows || []).filter(row => normalizeStationName(row?.name) === name);
+  if (matches.length > 1) {
+    throw new Error(`Mais de um posto no Base44 possui o nome "${data.name}". Corrija os nomes antes de sincronizar.`);
+  }
+  return matches[0] || null;
 }
 
 export async function syncNow({ pull = true, push = true } = {}) {
@@ -75,9 +96,18 @@ export async function syncNow({ pull = true, push = true } = {}) {
           })();
 
           if (op.action === 'create') {
-            const payload = await resolveRefs(op.data, op.entity);
-            const result = await api.create(payload);
-            if (!result?.id) throw new Error('O Base44 não retornou o identificador do novo registro.');
+            // Postos podem já existir no Base44. Nesse caso, vincular o registro
+            // local ao remoto em vez de tentar criar uma segunda Station.
+            let result = null;
+            if (op.entity === 'Station') result = await findMatchingRemoteStation(op.data);
+            if (!result) {
+              const payload = await resolveRefs(op.data);
+              if (hasUnresolvedLocalId(payload)) {
+                throw new Error('Este registro depende de um posto ainda não sincronizado. Os dados foram mantidos na fila local.');
+              }
+              result = await api.create(payload);
+            }
+            if (!result?.id) throw new Error('O Base44 não retornou o identificador do registro.');
             if (String(op.localId).startsWith('local_')) await remapLocalId(op.entity, op.localId, String(result.id));
             else await saveRemoteLink(op.entity, op.localId, result.id);
             await dbPut(op.entity, { ...result, _syncState: 'synced' });
@@ -98,7 +128,8 @@ export async function syncNow({ pull = true, push = true } = {}) {
           failed++;
           await markOutboxRetry(op, error);
           await setSyncMeta('lastSyncError', { at: new Date().toISOString(), message: String(error?.message || error), entity: op.entity, action: op.action });
-          break;
+          // Não bloquear operações independentes por uma falha isolada.
+          continue;
         }
       }
     }
