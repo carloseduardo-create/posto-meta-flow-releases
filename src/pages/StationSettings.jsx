@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Fuel, Plus, Edit2, Trash2, Eye, EyeOff, Copy, Check, Lock } from 'lucide-react';
@@ -11,6 +12,7 @@ import { useAuth } from '@/lib/AuthContext';
 
 export default function StationSettings() {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingStation, setEditingStation] = useState(null);
   const [form, setForm] = useState({ name: '', access_password: '', logo_url: '' });
@@ -103,15 +105,20 @@ export default function StationSettings() {
 
   return (
     <div className="p-4 md:p-8 max-w-[900px] mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold tracking-tight">Gerenciar Postos</h1>
           <p className="text-sm text-muted-foreground mt-1">Cadastre e gerencie os postos da rede</p>
         </div>
+        <div className="flex items-center gap-2">
+        <Button type="button" variant="outline" onClick={() => navigate('/')} className="gap-1.5">
+          Voltar à seleção de postos
+        </Button>
         <Button onClick={handleAdd} className="gap-1.5">
           <Plus className="w-4 h-4" />
           Novo Posto
         </Button>
+        </div>
       </div>
 
       {isLoading ? (

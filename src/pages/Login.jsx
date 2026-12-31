@@ -113,7 +113,7 @@ export default function Login() {
     setAdminLoading(true);
     try {
       await loginAdmin({ username: adminUsername, password: adminPassword });
-      navigate('/postos', { replace: true });
+      navigate('/', { replace: true });
     } catch (err) {
       setAdminError(err?.message || 'Não foi possível validar o acesso administrativo.');
     } finally {
