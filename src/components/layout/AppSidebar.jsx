@@ -26,7 +26,7 @@ export default function AppSidebar({ collapsed, onToggle }) {
   const { activeStation, lock } = useStation();
   const { user, logout, isAdminGeneral } = useAuth();
   const [pwDialogOpen, setPwDialogOpen] = useState(false);
-  const isAdmin = user?.role === 'admin' || isAdminGeneral;
+  const isAdmin = isAdminGeneral === true;
   const { theme, toggleTheme } = useTheme();
 
   return (

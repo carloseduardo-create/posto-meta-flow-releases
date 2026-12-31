@@ -17,8 +17,8 @@ export default function StationSettings() {
   const [formError, setFormError] = useState('');
   const [showPasswords, setShowPasswords] = useState({});
   const [copied, setCopied] = useState(null);
-  const { user } = useAuth();
-  const isAdmin = user?.role === 'admin';
+  const { isAdminGeneral } = useAuth();
+  const isAdmin = isAdminGeneral === true;
 
   const { data: stations = [], isLoading } = useQuery({
     queryKey: ['stations'],
