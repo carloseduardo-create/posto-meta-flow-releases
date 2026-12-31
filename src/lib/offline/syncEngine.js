@@ -59,12 +59,20 @@ function normalizeStationName(value) {
 }
 
 async function findMatchingRemoteStation(data) {
-  const name = normalizeStationName(data?.name);
-  if (!name) return null;
   const rows = await remoteBase44.entities.Station.filter({});
-  const matches = (rows || []).filter(row => normalizeStationName(row?.name) === name);
+  const all = rows || [];
+
+  // O nome é apenas um rótulo e pode variar entre instalações. A senha de
+  // acesso do posto é o identificador funcional disponível nos dois lados.
+  // Quando ela existe, só fazemos o vínculo por igualdade exata da senha;
+  // nunca associamos silenciosamente um posto diferente pelo nome.
+  const accessPassword = String(data?.access_password ?? '');
+  const matches = accessPassword
+    ? all.filter(row => String(row?.access_password ?? '') === accessPassword)
+    : all.filter(row => normalizeStationName(row?.name) === normalizeStationName(data?.name));
+
   if (matches.length > 1) {
-    throw new Error(`Mais de um posto no Base44 possui o nome "${data.name}". Corrija os nomes antes de sincronizar.`);
+    throw new Error('Não foi possível identificar este posto com segurança: há mais de um cadastro correspondente no Base44. Peça ao Administrador Geral para revisar as senhas de acesso.');
   }
   return matches[0] || null;
 }
@@ -101,7 +109,7 @@ export async function syncNow({ pull = true, push = true } = {}) {
             let result = null;
             if (op.entity === 'Station') result = await findMatchingRemoteStation(op.data);
             if (!result && op.entity === 'Station') {
-              throw new Error(`O posto "${op.data?.name || 'sem nome'}" não foi encontrado no Base44. A sincronização não pode criar postos pela conta operacional. Peça ao Administrador Geral para cadastrar o posto no Base44 ou confirme se o nome está igual. Os dados permanecem salvos neste computador.`);
+              throw new Error('Não foi possível vincular este posto a um cadastro existente no Base44 usando a senha de acesso. A conta operacional não pode criar postos. Peça ao Administrador Geral para conferir o cadastro e a senha de acesso. Os dados permanecem salvos neste computador.');
             }
             if (!result) {
               const payload = await resolveRefs(op.data);
