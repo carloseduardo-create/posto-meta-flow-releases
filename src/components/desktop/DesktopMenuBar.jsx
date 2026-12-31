@@ -1,11 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
-import { File, Edit3, Eye, PanelsTopLeft, CircleHelp, Mail, Phone, Maximize2, Minimize2, Minus, Square, RotateCw, ZoomIn, ZoomOut, Info } from 'lucide-react';
+import { Menu as MenuIcon, Edit3, Eye, PanelsTopLeft, CircleHelp, Mail, Phone, Maximize2, Minimize2, Minus, Square, RotateCw, ZoomIn, ZoomOut, Info, Home, Building2, LayoutDashboard, TableProperties, TrendingUp, DollarSign, BarChart3, CalendarRange, Calculator, GraduationCap, RefreshCw, UserCircle, Image, FileText } from 'lucide-react';
 import { isDesktopShell } from '@/lib/desktop/isDesktopShell';
+import { Settings } from 'lucide-react';
 
 const MENUS = [
-  { label: 'File', icon: File, items: [
-    { label: 'Recarregar aplicativo', icon: RotateCw, action: 'reload', shortcut: 'Ctrl+R' },
+  { label: 'Menu', icon: MenuIcon, items: [
+    { label: 'Tela inicial / Seleção de postos', icon: Home, action: 'navigate', path: '/' },
+    { label: 'Gerenciar postos', icon: Building2, action: 'navigate', path: '/postos' },
     { divider: true },
+    { label: 'Dashboard', icon: LayoutDashboard, action: 'navigate', path: '/' },
+    { label: 'Vendas diárias', icon: TableProperties, action: 'navigate', path: '/vendas' },
+    { label: 'Projeções', icon: TrendingUp, action: 'navigate', path: '/projecoes' },
+    { label: 'Comissões', icon: DollarSign, action: 'navigate', path: '/comissoes' },
+    { label: 'Análise 7 dias', icon: BarChart3, action: 'navigate', path: '/analise' },
+    { label: 'Comparativo', icon: CalendarRange, action: 'navigate', path: '/comparativo' },
+    { label: 'Indicadores', icon: Calculator, action: 'navigate', path: '/indicadores' },
+    { label: 'Metas', icon: Settings, action: 'navigate', path: '/metas' },
+    { label: 'Tutorial', icon: GraduationCap, action: 'navigate', path: '/tutorial' },
+    { label: 'Atualizações', icon: RefreshCw, action: 'navigate', path: '/atualizacoes' },
+    { label: 'Minha conta', icon: UserCircle, action: 'navigate', path: '/minha-conta' },
+    { divider: true },
+    { label: 'Salvar tela como imagem (PNG)', icon: Image, action: 'savePng' },
+    { label: 'Salvar tela como imagem (JPEG)', icon: Image, action: 'saveJpeg' },
+    { label: 'Salvar tela como PDF', icon: FileText, action: 'savePdf' },
+    { divider: true },
+    { label: 'Recarregar aplicativo', icon: RotateCw, action: 'reload', shortcut: 'Ctrl+R' },
     { label: 'Sair', action: 'quit' }
   ]},
   { label: 'Edit', icon: Edit3, items: [
@@ -70,10 +89,14 @@ export default function DesktopMenuBar() {
 
   if (!desktop) return null;
 
-  async function run(action) {
+  async function run(action, path) {
     setOpened(null);
     const api = window.metaFlowDesktop;
     switch (action) {
+      case 'navigate': window.location.hash = `#${path || '/'}`; return;
+      case 'savePng': return api?.saveScreen?.('png');
+      case 'saveJpeg': return api?.saveScreen?.('jpeg');
+      case 'savePdf': return api?.saveScreen?.('pdf');
       case 'reload': return api?.reload?.();
       case 'quit': return api?.quit?.();
       case 'fullscreen': {
@@ -125,7 +148,7 @@ export default function DesktopMenuBar() {
           {opened === menu.label && <div className="absolute left-0 top-[34px] min-w-[230px] overflow-hidden rounded-lg border border-slate-700 bg-[#101d30] p-1.5 text-slate-100 shadow-2xl">
             {menu.items.map((item, index) => item.divider
               ? <div key={index} className="my-1 border-t border-slate-700/80" />
-              : <button key={item.action} type="button" onClick={() => run(item.action)}
+              : <button key={item.action} type="button" onClick={() => run(item.action, item.path)}
                   className="flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-[12px] hover:bg-cyan-500/15 hover:text-cyan-100">
                   {item.icon ? <item.icon className="h-3.5 w-3.5 opacity-70" /> : <span className="w-3.5" />}
                   <span className="flex-1">{item.label}</span>
