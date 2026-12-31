@@ -421,6 +421,29 @@ ipcMain.handle('window:maximize-toggle', () => {
   return mainWindow.isMaximized();
 });
 ipcMain.handle('window:reload', () => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.reload(); });
+ipcMain.handle('window:save-screen', async (_event, format) => {
+  if (!mainWindow || mainWindow.isDestroyed()) throw new Error('A janela principal não está disponível.');
+  const type = String(format || '').toLowerCase();
+  if (!['png', 'jpeg', 'pdf'].includes(type)) throw new Error('Formato de arquivo não suportado.');
+  const isPdf = type === 'pdf';
+  const extension = isPdf ? 'pdf' : type;
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: isPdf ? 'Salvar tela como PDF' : 'Salvar tela como imagem',
+    defaultPath: `Posto-Meta-Flow-Tela-${new Date().toISOString().replace(/[:.]/g, '-') }.${extension}`,
+    buttonLabel: 'Salvar',
+    filters: [{ name: isPdf ? 'Documento PDF' : type.toUpperCase() + ' imagem', extensions: [extension] }]
+  });
+  if (result.canceled || !result.filePath) return { canceled: true };
+  if (isPdf) {
+    const pdf = await mainWindow.webContents.printToPDF({ printBackground: true, pageSize: 'A4', landscape: true, margins: { top: 0.25, bottom: 0.25, left: 0.25, right: 0.25 } });
+    await fsp.writeFile(result.filePath, pdf);
+  } else {
+    const image = await mainWindow.webContents.capturePage();
+    const bytes = type === 'png' ? image.toPNG() : image.toJPEG(92);
+    await fsp.writeFile(result.filePath, bytes);
+  }
+  return { saved: true, filePath: result.filePath };
+});
 ipcMain.handle('window:zoom', (_event, direction) => {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const currentPercent = Math.round(mainWindow.webContents.getZoomFactor() * 100);
