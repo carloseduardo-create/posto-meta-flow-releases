@@ -249,8 +249,14 @@ app.whenReady().then(() => {
   createWindow();
 
   if (app.isPackaged) {
-    // Atualizações do instalador só existem depois de publicar um Release GitHub.
-    // A interface Base44 tem atualização independente e continua sendo consultada a cada 30s.
+    // Consultar automaticamente o instalador após a abertura; a confirmação
+    // será apresentada pelo evento update-available.
+    setTimeout(() => {
+      autoUpdater.checkForUpdates().catch(error => {
+        writeAppLog(`Falha na verificação automática de atualização: ${error?.message || error}`);
+      });
+    }, 12000);
+    // A interface Base44 é verificada separadamente a cada 30 segundos.
     stopPolling = uiUpdater.startPolling(sendUiStatus);
   }
 
