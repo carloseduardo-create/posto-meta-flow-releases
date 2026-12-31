@@ -240,6 +240,14 @@ function App() {
   const Router = window.location.protocol === 'file:' ? HashRouter : BrowserRouter;
   const desktopShell = isDesktopShell();
 
+  // Toda inicialização do aplicativo Windows começa no login,
+  // mesmo que exista uma sessão anterior salva no computador.
+  useEffect(() => {
+    if (desktopShell && window.location.hash !== '#/login') {
+      window.location.hash = '#/login';
+    }
+  }, [desktopShell]);
+
   return (
     <>
       {!splashDone && <SplashScreen onDone={() => setSplashDone(true)} />}
