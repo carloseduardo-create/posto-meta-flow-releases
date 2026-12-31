@@ -1,9 +1,12 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useAuth } from '@/lib/AuthContext';
 
 const StationContext = createContext(null);
 const STORAGE_KEY = 'posto_ativo';
 
 export function StationProvider({ children }) {
+  const { user, isAdminGeneral } = useAuth();
+  const canAccessAllStations = isAdminGeneral || user?.role === 'admin';
   const [activeStation, setActiveStation] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -15,10 +18,10 @@ export function StationProvider({ children }) {
       } catch {}
     }
     setIsLoading(false);
-  }, []);
+  }, [canAccessAllStations]);
 
   const unlock = useCallback((station, password) => {
-    if (station.access_password === password) {
+    if (canAccessAllStations || station.access_password === password) {
       setActiveStation(station);
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(station));
       return true;
