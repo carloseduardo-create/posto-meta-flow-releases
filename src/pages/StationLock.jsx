@@ -13,7 +13,7 @@ import StationComparison from '@/components/StationComparison';
 export default function StationLock() {
   const { unlock } = useStation();
   const { user, logout, isAdminGeneral } = useAuth();
-  const canAccessAllStations = isAdminGeneral || user?.role === 'admin';
+  const canAccessAllStations = isAdminGeneral === true;
   const desktop = isDesktopShell();
   const canViewSourceCode = desktop && isAdminGeneral && user?.id === 'local-admin-general';
   const [selectedStation, setSelectedStation] = useState(null);
