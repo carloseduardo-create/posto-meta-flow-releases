@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { useQuery } from '@tanstack/react-query';
 import { useStation } from '@/lib/StationContext';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { isDesktopShell } from '@/lib/desktop/isDesktopShell';
 import { Fuel, Lock, ArrowRight, Eye, EyeOff, ArrowLeft, Code2, RefreshCw, LogOut } from 'lucide-react';
@@ -12,6 +12,7 @@ import StationComparison from '@/components/StationComparison';
 
 export default function StationLock() {
   const { unlock } = useStation();
+  const navigate = useNavigate();
   const { user, logout, isAdminGeneral } = useAuth();
   const canAccessAllStations = isAdminGeneral === true;
   const desktop = isDesktopShell();
@@ -157,6 +158,7 @@ export default function StationLock() {
         )}
 
         <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+          {canAccessAllStations && <Button type="button" onClick={() => navigate('/postos')} className="rounded-full bg-orange-500 text-white hover:bg-orange-600">Gerenciar / cadastrar postos</Button>}
           <Link
             to="/atualizacoes"
             className="inline-flex items-center gap-2 rounded-full bg-orange-500 px-4 py-2.5 text-xs font-bold uppercase tracking-wide text-white shadow-md transition-colors hover:bg-orange-600"
