@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { Menu as MenuIcon, Edit3, Eye, PanelsTopLeft, CircleHelp, Mail, Phone, Maximize2, Minimize2, Minus, Square, RotateCw, ZoomIn, ZoomOut, Info, Home, Building2, LayoutDashboard, TableProperties, TrendingUp, DollarSign, BarChart3, CalendarRange, Calculator, GraduationCap, RefreshCw, UserCircle, Image, FileText } from 'lucide-react';
 import { isDesktopShell } from '@/lib/desktop/isDesktopShell';
 import { Settings } from 'lucide-react';
+import { useStation } from '@/lib/StationContext';
 
 const MENUS = [
   { label: 'Menu', icon: MenuIcon, items: [
-    { label: 'Tela inicial / Seleção de postos', icon: Home, action: 'navigate', path: '/' },
+    { label: 'Tela inicial / Seleção de postos', icon: Home, action: 'stationHome' },
     { label: 'Gerenciar postos', icon: Building2, action: 'navigate', path: '/postos' },
     { divider: true },
     { label: 'Dashboard', icon: LayoutDashboard, action: 'navigate', path: '/' },
@@ -54,6 +55,7 @@ const MENUS = [
 
 export default function DesktopMenuBar() {
   const desktop = isDesktopShell();
+  const { lock } = useStation();
   const [opened, setOpened] = useState(null);
   const [version, setVersion] = useState('...');
   const [fullscreen, setFullscreen] = useState(false);
@@ -94,6 +96,7 @@ export default function DesktopMenuBar() {
     const api = window.metaFlowDesktop;
     switch (action) {
       case 'navigate': window.location.hash = `#${path || '/'}`; return;
+      case 'stationHome': lock(); window.location.hash = '#/'; return;
       case 'savePng': return api?.saveScreen?.('png');
       case 'saveJpeg': return api?.saveScreen?.('jpeg');
       case 'savePdf': return api?.saveScreen?.('pdf');

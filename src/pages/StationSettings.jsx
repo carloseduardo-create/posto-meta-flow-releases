@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/lib/AuthContext';
+import { useStation } from '@/lib/StationContext';
 
 export default function StationSettings() {
   const queryClient = useQueryClient();
@@ -20,6 +21,7 @@ export default function StationSettings() {
   const [showPasswords, setShowPasswords] = useState({});
   const [copied, setCopied] = useState(null);
   const { isAdminGeneral } = useAuth();
+  const { lock } = useStation();
   const isAdmin = isAdminGeneral === true;
 
   const { data: stations = [], isLoading } = useQuery({
@@ -111,7 +113,7 @@ export default function StationSettings() {
           <p className="text-sm text-muted-foreground mt-1">Cadastre e gerencie os postos da rede</p>
         </div>
         <div className="flex items-center gap-2">
-        <Button type="button" variant="outline" onClick={() => navigate('/')} className="gap-1.5">
+        <Button type="button" variant="outline" onClick={() => { lock(); navigate('/'); }} className="gap-1.5">
           Voltar à seleção de postos
         </Button>
         <Button onClick={handleAdd} className="gap-1.5">
