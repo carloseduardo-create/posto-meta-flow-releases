@@ -5,7 +5,7 @@ import { useStation } from '@/lib/StationContext';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { isDesktopShell } from '@/lib/desktop/isDesktopShell';
-import { Fuel, Lock, ArrowRight, Eye, EyeOff, ArrowLeft, Code2, RefreshCw, LogOut } from 'lucide-react';
+import { Fuel, Lock, ArrowRight, Eye, EyeOff, ArrowLeft, Code2, RefreshCw, LogOut, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import StationComparison from '@/components/StationComparison';
@@ -75,6 +75,11 @@ export default function StationLock() {
             <Fuel className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
             <p className="text-muted-foreground">Nenhum posto cadastrado.</p>
             <p className="text-xs text-muted-foreground mt-1">Solicite ao administrador que cadastre um posto.</p>
+            {canAccessAllStations && (
+              <Button type="button" onClick={() => navigate('/postos')} className="mt-5 rounded-full bg-orange-500 text-white hover:bg-orange-600">
+                <Plus className="mr-2 h-4 w-4" /> Criar Novo Posto
+              </Button>
+            )}
           </div>
         ) : !selectedStation ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -99,6 +104,22 @@ export default function StationLock() {
                 <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-blue-400 transition-colors" />
               </button>
             ))}
+            {canAccessAllStations && (
+              <button
+                type="button"
+                onClick={() => navigate('/postos')}
+                className="group flex min-h-[88px] items-center gap-4 rounded-2xl border-2 border-dashed border-orange-400/70 p-5 text-left transition-all hover:scale-[1.02] hover:bg-orange-500/10"
+              >
+                <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-orange-500 text-white">
+                  <Plus className="h-6 w-6" />
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-bold text-foreground">Criar Novo Posto</h3>
+                  <p className="text-xs text-muted-foreground">Cadastrar um novo posto na rede</p>
+                </div>
+                <ArrowRight className="h-5 w-5 text-orange-500 transition-colors" />
+              </button>
+            )}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="max-w-md mx-auto">
