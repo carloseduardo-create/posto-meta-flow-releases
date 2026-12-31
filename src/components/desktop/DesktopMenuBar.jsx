@@ -83,8 +83,8 @@ export default function DesktopMenuBar() {
       }
       case 'minimize': return api?.minimize?.();
       case 'maximize': return api?.toggleMaximize?.();
-      case 'zoomIn': { const next = Math.min(150, zoomPercent + 1); setZoomPercent(next); return api?.setZoomPercent?.(next); }
-      case 'zoomOut': { const next = Math.max(75, zoomPercent - 1); setZoomPercent(next); return api?.setZoomPercent?.(next); }
+      case 'zoomIn': { const current = await api?.getZoomPercent?.() ?? zoomPercent; const next = Math.min(150, current + 1); setZoomPercent(next); return api?.setZoomPercent?.(next); }
+      case 'zoomOut': { const current = await api?.getZoomPercent?.() ?? zoomPercent; const next = Math.max(75, current - 1); setZoomPercent(next); return api?.setZoomPercent?.(next); }
       case 'zoomReset': setZoomPercent(100); return api?.setZoomPercent?.(100);
       case 'saveWindowSize': {
         const accepted = window.confirm('Deseja salvar o tamanho atual da janela como padrão? Nas próximas vezes, o Posto Meta Flow abrirá nesse tamanho, em modo janela.');
