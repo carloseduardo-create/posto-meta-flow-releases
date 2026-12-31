@@ -100,6 +100,9 @@ export async function syncNow({ pull = true, push = true } = {}) {
             // local ao remoto em vez de tentar criar uma segunda Station.
             let result = null;
             if (op.entity === 'Station') result = await findMatchingRemoteStation(op.data);
+            if (!result && op.entity === 'Station') {
+              throw new Error(`O posto "${op.data?.name || 'sem nome'}" não foi encontrado no Base44. A sincronização não pode criar postos pela conta operacional. Peça ao Administrador Geral para cadastrar o posto no Base44 ou confirme se o nome está igual. Os dados permanecem salvos neste computador.`);
+            }
             if (!result) {
               const payload = await resolveRefs(op.data);
               if (hasUnresolvedLocalId(payload)) {
