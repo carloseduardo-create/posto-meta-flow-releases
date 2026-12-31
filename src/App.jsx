@@ -208,6 +208,7 @@ const AuthenticatedApp = () => {
           }
         />
         <Route path="/atualizacoes" element={<Updates />} />
+        <Route path="/postos" element={<StationSettings />} />
         <Route element={<StationGate />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<Dashboard />} />
@@ -218,7 +219,6 @@ const AuthenticatedApp = () => {
           <Route path="/comparativo" element={<ComparativoSemanal />} />
           <Route path="/indicadores" element={<Indicadores />} />
           <Route path="/metas" element={<GoalSettings />} />
-          <Route path="/postos" element={<StationSettings />} />
           <Route path="/tutorial" element={<Tutorial />} />
         </Route>
         </Route>
