@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('metaFlowDesktop', {
   toggleMaximize: () => ipcRenderer.invoke('window:maximize-toggle'),
   reload: () => ipcRenderer.invoke('window:reload'),
   setZoom: direction => ipcRenderer.invoke('window:zoom', direction),
+  getZoomPercent: () => ipcRenderer.invoke('window:get-zoom-percent'),
+  setZoomPercent: value => ipcRenderer.invoke('window:set-zoom-percent', value),
   getWindowSizePreference: () => ipcRenderer.invoke('window:get-size-preference'),
   setWindowSizePreference: enabled => ipcRenderer.invoke('window:set-size-preference', enabled),
   openExternal: url => ipcRenderer.invoke('app:open-external', url),

@@ -106,3 +106,41 @@
     @apply bg-background text-foreground font-body;
   }
 }
+
+/* Barras de rolagem discretas, integradas ao tema do aplicativo. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--surface-border)) transparent;
+}
+*::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: hsl(var(--surface-border) / 0.85);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.55);
+  background-clip: padding-box;
+}
+
+/* Todos os controles com seta de retorno seguem o padrão laranja do app. */
+button:has(> .lucide-arrow-left),
+a:has(> .lucide-arrow-left) {
+  border-radius: 9999px;
+  background-color: #f97316;
+  color: #fff;
+  border-color: #ea580c;
+  box-shadow: 0 2px 8px rgb(249 115 22 / 18%);
+}
+button:has(> .lucide-arrow-left):hover,
+a:has(> .lucide-arrow-left):hover {
+  background-color: #ea580c;
+  color: #fff;
+}

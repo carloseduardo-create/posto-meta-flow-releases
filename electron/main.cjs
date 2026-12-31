@@ -133,6 +133,7 @@ function loadInterface(win) {
 
 function createWindow() {
   const savedWindow = readWindowPreference();
+  const savedZoom = readZoomPreference();
   const win = new BrowserWindow({
     icon: app.isPackaged ? path.join(process.resourcesPath, 'app-icon.ico') : path.join(__dirname, '..', 'build', 'icon.ico'),
     width: savedWindow?.width || 1440,
@@ -150,6 +151,7 @@ function createWindow() {
   });
 
   mainWindow = win;
+  win.webContents.setZoomFactor(savedZoom / 100);
   win.removeMenu();
   win.once('ready-to-show', () => {
     win.show();
@@ -306,6 +308,22 @@ ipcMain.handle('ui:apply', async () => {
 function windowPreferencePath() {
   return path.join(app.getPath('userData'), 'window-preference.json');
 }
+function zoomPreferencePath() {
+  return path.join(app.getPath('userData'), 'zoom-preference.json');
+}
+function readZoomPreference() {
+  try {
+    const value = Number(JSON.parse(fs.readFileSync(zoomPreferencePath(), 'utf8'))?.zoomPercent);
+    if (Number.isFinite(value)) return Math.max(75, Math.min(150, Math.round(value)));
+  } catch (_) {}
+  return 100;
+}
+function saveZoomPreference(value) {
+  const zoomPercent = Math.max(75, Math.min(150, Math.round(Number(value) || 100)));
+  fs.writeFileSync(zoomPreferencePath(), JSON.stringify({ zoomPercent }, null, 2), 'utf8');
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.setZoomFactor(zoomPercent / 100);
+  return zoomPercent;
+}
 function readWindowPreference() {
   try {
     const value = JSON.parse(fs.readFileSync(windowPreferencePath(), 'utf8'));
@@ -348,8 +366,10 @@ ipcMain.handle('window:zoom', (_event, direction) => {
   if (!mainWindow || mainWindow.isDestroyed()) return;
   const currentPercent = Math.round(mainWindow.webContents.getZoomFactor() * 100);
   const nextPercent = direction === 'reset' ? 100 : Math.max(75, Math.min(150, currentPercent + (direction === 'in' ? 1 : -1)));
-  mainWindow.webContents.setZoomFactor(nextPercent / 100);
+  return saveZoomPreference(nextPercent);
 });
+ipcMain.handle('window:get-zoom-percent', () => readZoomPreference());
+ipcMain.handle('window:set-zoom-percent', (_event, value) => saveZoomPreference(value));
 ipcMain.handle('app:open-external', async (_event, url) => {
   if (typeof url !== 'string' || !/^https?:|^mailto:|^tel:/i.test(url)) return false;
   const { shell } = require('electron');
