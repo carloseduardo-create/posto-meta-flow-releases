@@ -148,7 +148,7 @@ export default function DesktopMenuBar() {
           {opened === menu.label && <div className="absolute left-0 top-[34px] min-w-[230px] overflow-hidden rounded-lg border border-slate-700 bg-[#101d30] p-1.5 text-slate-100 shadow-2xl">
             {menu.items.map((item, index) => item.divider
               ? <div key={index} className="my-1 border-t border-slate-700/80" />
-              : <button key={item.action} type="button" onClick={() => run(item.action, item.path)}
+              : <button key={`${item.action}-${item.path || index}`} type="button" onClick={() => run(item.action, item.path)}
                   className="flex w-full items-center gap-2 rounded px-2.5 py-2 text-left text-[12px] hover:bg-cyan-500/15 hover:text-cyan-100">
                   {item.icon ? <item.icon className="h-3.5 w-3.5 opacity-70" /> : <span className="w-3.5" />}
                   <span className="flex-1">{item.label}</span>
