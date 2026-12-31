@@ -18,7 +18,7 @@ export function StationProvider({ children }) {
       } catch {}
     }
     setIsLoading(false);
-  }, [canAccessAllStations]);
+  }, []);
 
   const unlock = useCallback((station, password) => {
     if (canAccessAllStations || station.access_password === password) {
@@ -27,7 +27,7 @@ export function StationProvider({ children }) {
       return true;
     }
     return false;
-  }, []);
+  }, [canAccessAllStations]);
 
   const lock = useCallback(() => {
     setActiveStation(null);
