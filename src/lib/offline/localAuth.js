@@ -22,7 +22,7 @@ export async function registerOfflineUser({ name, email, password }) {
   const existing = await dbGet('offlineUsers', normalized);
   if (existing) throw new Error('Já existe um usuário offline com este e-mail neste computador.');
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const role = (await dbGetAll('offlineUsers')).length === 0 ? 'admin' : 'user';
+  const role = 'user';
   const hash = await derive(password, salt);
   const user = {
     id: normalized,
