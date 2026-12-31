@@ -38,12 +38,14 @@ export default function DesktopMenuBar() {
   const [opened, setOpened] = useState(null);
   const [version, setVersion] = useState('...');
   const [fullscreen, setFullscreen] = useState(false);
+  const [zoomPercent, setZoomPercent] = useState(100);
   const rootRef = useRef(null);
 
   useEffect(() => {
     if (!desktop) return;
     window.metaFlowDesktop?.getVersion?.().then(setVersion).catch(() => setVersion('indisponível'));
     window.metaFlowDesktop?.isFullscreen?.().then(setFullscreen).catch(() => {});
+    window.metaFlowDesktop?.getZoomPercent?.().then(setZoomPercent).catch(() => {});
     const outside = event => { if (!rootRef.current?.contains(event.target)) setOpened(null); };
     const keydown = event => {
       if (event.key === 'Escape') setOpened(null);
@@ -81,9 +83,9 @@ export default function DesktopMenuBar() {
       }
       case 'minimize': return api?.minimize?.();
       case 'maximize': return api?.toggleMaximize?.();
-      case 'zoomIn': return api?.setZoom?.('in');
-      case 'zoomOut': return api?.setZoom?.('out');
-      case 'zoomReset': return api?.setZoom?.('reset');
+      case 'zoomIn': { const next = Math.min(150, zoomPercent + 1); setZoomPercent(next); return api?.setZoomPercent?.(next); }
+      case 'zoomOut': { const next = Math.max(75, zoomPercent - 1); setZoomPercent(next); return api?.setZoomPercent?.(next); }
+      case 'zoomReset': setZoomPercent(100); return api?.setZoomPercent?.(100);
       case 'saveWindowSize': {
         const accepted = window.confirm('Deseja salvar o tamanho atual da janela como padrão? Nas próximas vezes, o Posto Meta Flow abrirá nesse tamanho, em modo janela.');
         if (!accepted) return;
@@ -130,6 +132,17 @@ export default function DesktopMenuBar() {
                   {item.shortcut && <span className="text-[10px] text-slate-500">{item.shortcut}</span>}
                 </button>
             )}
+            {menu.label === 'View' && <div className="mt-1 border-t border-slate-700/80 px-3 py-3">
+              <div className="mb-2 flex items-center justify-between text-[11px]">
+                <span className="font-medium text-slate-300">Escala da interface</span>
+                <span className="rounded bg-cyan-500/15 px-2 py-0.5 font-semibold tabular-nums text-cyan-200">{zoomPercent}%</span>
+              </div>
+              <input aria-label="Escala da interface" type="range" min="75" max="150" step="1" value={zoomPercent}
+                onChange={event => { const value = Number(event.target.value); setZoomPercent(value); window.metaFlowDesktop?.setZoomPercent?.(value); }}
+                className="h-1.5 w-full cursor-pointer accent-cyan-400" />
+              <div className="mt-1 flex justify-between text-[10px] text-slate-500"><span>75%</span><button type="button" onClick={() => run('zoomReset')} className="text-cyan-300 hover:text-cyan-100">Padrão 100%</button><span>150%</span></div>
+              <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Ajusta fontes e enquadramento. O valor fica salvo neste computador.</p>
+            </div>}
           </div>}
         </div>
       ))}
