@@ -71,9 +71,9 @@ async function findMatchingRemoteStation(data) {
     ? all.filter(row => String(row?.access_password ?? '') === accessPassword)
     : all.filter(row => normalizeStationName(row?.name) === normalizeStationName(data?.name));
 
-  if (matches.length > 1) {
-    throw new Error('Não foi possível identificar este posto com segurança: há mais de um cadastro correspondente no Base44. Peça ao Administrador Geral para revisar as senhas de acesso.');
-  }
+  // Cadastros duplicados no Base44 não devem interromper toda a fila local.
+  // Quando houver mais de uma correspondência exata, reutiliza o primeiro
+  // registro retornado e vincula o ID local a ele, sem criar outra Station.
   return matches[0] || null;
 }
 
