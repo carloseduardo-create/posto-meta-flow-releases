@@ -6,24 +6,33 @@ const STORAGE_KEY = 'posto_ativo';
 
 export function StationProvider({ children }) {
   const { user, isAdminGeneral } = useAuth();
-  const canAccessAllStations = isAdminGeneral || user?.role === 'admin';
+  // Somente a sessão administrativa local pode ignorar a senha do posto.
+  const canAccessAllStations = isAdminGeneral === true;
+  const userKey = isAdminGeneral ? 'local-admin-general' : String(user?.id || user?.email || '');
   const [activeStation, setActiveStation] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    // Nunca reutilizar um posto desbloqueado por outra conta na mesma sessão.
+    setActiveStation(null);
     const stored = sessionStorage.getItem(STORAGE_KEY);
-    if (stored) {
+    if (canAccessAllStations && stored) {
       try {
-        setActiveStation(JSON.parse(stored));
-      } catch {}
+        const saved = JSON.parse(stored);
+        if (saved?.userKey === userKey && saved?.station?.id) setActiveStation(saved.station);
+        else sessionStorage.removeItem(STORAGE_KEY);
+      } catch { sessionStorage.removeItem(STORAGE_KEY); }
+    } else {
+      sessionStorage.removeItem(STORAGE_KEY);
     }
     setIsLoading(false);
-  }, []);
+  }, [userKey, canAccessAllStations]);
 
   const unlock = useCallback((station, password) => {
     if (canAccessAllStations || station.access_password === password) {
       setActiveStation(station);
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(station));
+      if (canAccessAllStations) sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ station, userKey }));
+      else sessionStorage.removeItem(STORAGE_KEY);
       return true;
     }
     return false;
