@@ -162,6 +162,7 @@ const AuthenticatedApp = () => {
     <ThemeProvider>
     <StationProvider>
     <>
+    <DesktopMenuBar />
     {desktopShell && isAuthenticated && (
       <div className="sticky top-0 z-[70] flex min-h-12 w-full flex-wrap items-center justify-between gap-3 border-b bg-background/95 px-4 py-2 text-xs backdrop-blur">
         {isAdminGeneral ? (
@@ -241,7 +242,6 @@ function App() {
 
   return (
     <>
-      <DesktopMenuBar />
       {!splashDone && <SplashScreen onDone={() => setSplashDone(true)} />}
       <AuthProvider>
         <QueryClientProvider client={queryClientInstance}>
