@@ -55,7 +55,7 @@ function hasUnresolvedLocalId(value) {
 }
 
 function normalizeStationName(value) {
-  return String(value || '').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').trim().replace(/\\s+/g, ' ').toLocaleLowerCase('pt-BR');
+  return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR');
 }
 
 async function findMatchingRemoteStation(data) {
@@ -128,7 +128,8 @@ export async function syncNow({ pull = true, push = true } = {}) {
           failed++;
           await markOutboxRetry(op, error);
           await setSyncMeta('lastSyncError', { at: new Date().toISOString(), message: String(error?.message || error), entity: op.entity, action: op.action });
-          break;
+          // Não bloquear operações independentes por uma falha isolada.
+          continue;
         }
       }
     }
