@@ -269,7 +269,7 @@ function App() {
       <AuthProvider>
         <QueryClientProvider client={queryClientInstance}>
           {desktopShell && <SyncService />}
-          {desktopShell && <DesktopUpdatePrompts />}
+          {desktopShell && splashDone && <DesktopUpdatePrompts />}
           <Router>
             <ScrollToTop />
             <AuthenticatedApp />
