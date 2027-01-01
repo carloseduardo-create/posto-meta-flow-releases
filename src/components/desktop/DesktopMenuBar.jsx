@@ -138,7 +138,7 @@ export default function DesktopMenuBar() {
 
   return (
     <div ref={rootRef} className="relative z-[120] flex h-9 w-full select-none items-center gap-1 border-b border-slate-700/70 bg-[#0b1423] px-3 text-[12px] text-slate-200 shadow-sm">
-      <div className="mr-3 flex items-center gap-2 pr-2">
+      <div style={{ WebkitAppRegion: "drag" }} className="mr-3 flex items-center gap-2 pr-2">
         <span className="h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
         <span className="font-semibold tracking-wide text-white">POSTO META FLOW</span>
       </div>
