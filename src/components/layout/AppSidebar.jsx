@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, TableProperties, Settings, LogOut, ChevronLeft, ChevronRight, TrendingUp, BarChart3, CalendarRange, Building2, DollarSign, Sun, Moon, Calculator, GraduationCap, RefreshCw } from 'lucide-react';
+import { LayoutDashboard, TableProperties, Settings, LogOut, ChevronLeft, ChevronRight, TrendingUp, BarChart3, CalendarRange, Building2, DollarSign, Sun, Moon, Calculator, GraduationCap, RefreshCw, Power } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useStation } from '@/lib/StationContext';
 import { useAuth } from '@/lib/AuthContext';
 import ChangeStationPasswordDialog from '@/components/ChangeStationPasswordDialog';
 import { useTheme } from '@/lib/ThemeContext';
+import { isDesktopShell } from '@/lib/desktop/isDesktopShell';
 
 const navItems = [
 { path: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -27,6 +28,7 @@ export default function AppSidebar({ collapsed, onToggle }) {
   const { user, logout, isAdminGeneral } = useAuth();
   const [pwDialogOpen, setPwDialogOpen] = useState(false);
   const isAdmin = isAdminGeneral === true;
+  const desktop = isDesktopShell();
   const { theme, toggleTheme } = useTheme();
 
   return (
@@ -139,6 +141,26 @@ export default function AppSidebar({ collapsed, onToggle }) {
             }
           </AnimatePresence>
         </button>
+        {desktop && <button
+          onClick={() => window.metaFlowDesktop?.quit?.()}
+          title={collapsed ? 'Fechar Sistema' : undefined}
+          aria-label="Fechar Sistema"
+          className={`flex items-center gap-3 rounded-xl text-sm font-semibold text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-all w-full
+            ${collapsed ? 'justify-center p-3' : 'px-3 py-2.5'}`}>
+          <Power className="w-4 h-4 flex-shrink-0" />
+          <AnimatePresence>
+            {!collapsed &&
+            <motion.span
+              initial={{ opacity: 0, width: 0 }}
+              animate={{ opacity: 1, width: 'auto' }}
+              exit={{ opacity: 0, width: 0 }}
+              transition={{ duration: 0.15 }}
+              className="overflow-hidden whitespace-nowrap">
+              Fechar Sistema
+            </motion.span>
+            }
+          </AnimatePresence>
+        </button>}
         <button
           onClick={() => logout()}
           title={collapsed ? 'Sair' : undefined}
