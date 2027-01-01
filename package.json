@@ -1,7 +1,7 @@
 {
   "name": "posto-meta-flow-desktop",
   "productName": "Posto Meta Flow",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "private": true,
   "type": "module",
   "description": "Posto Meta Flow Desktop - metas, vendas e projecoes do Posto 29",
