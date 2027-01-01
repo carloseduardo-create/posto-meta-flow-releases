@@ -50,6 +50,13 @@ const AuthenticatedApp = () => {
   const [linkedAccount, setLinkedAccount] = useState(null);
   const [networkOnline, setNetworkOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : false);
   const [lastSyncError, setLastSyncError] = useState(null);
+  const [screenRefreshKey, setScreenRefreshKey] = useState(0);
+
+  useEffect(() => {
+    const refreshCurrentScreen = () => setScreenRefreshKey(value => value + 1);
+    window.addEventListener('metaflow:refresh-current-screen', refreshCurrentScreen);
+    return () => window.removeEventListener('metaflow:refresh-current-screen', refreshCurrentScreen);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -194,7 +201,7 @@ const AuthenticatedApp = () => {
         </div>
       </div>
     )}
-    <Routes>
+    <Routes key={screenRefreshKey}>
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />
