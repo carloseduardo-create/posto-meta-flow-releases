@@ -240,6 +240,25 @@ function App() {
   const Router = window.location.protocol === 'file:' ? HashRouter : BrowserRouter;
   const desktopShell = isDesktopShell();
 
+  // O áudio fica no componente raiz, fora do SplashScreen. Assim, quando a
+  // tela de abertura termina e desmonta, a reprodução continua na próxima tela.
+  // É iniciado uma única vez por abertura do aplicativo e não interfere no tempo do Splash.
+  useEffect(() => {
+    if (!desktopShell) return undefined;
+
+    const startupAudio = new Audio('./brand/posto-meta-flow-startup.mp3');
+    startupAudio.preload = 'auto';
+    startupAudio.volume = 0.9;
+    startupAudio.play().catch((error) => {
+      console.warn('Não foi possível iniciar o áudio de abertura:', error);
+    });
+
+    return () => {
+      startupAudio.pause();
+      startupAudio.currentTime = 0;
+    };
+  }, [desktopShell]);
+
   // No Desktop, respeita a sessão persistida pelo AuthProvider.
   // O login só será solicitado quando não houver uma sessão válida salva.
 
