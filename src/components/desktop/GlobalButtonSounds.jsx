@@ -89,9 +89,14 @@ export default function GlobalButtonSounds() {
 
     const handleClick = event => {
       if (!findInteractive(event.target)) return;
-      // O clique também desbloqueia o áudio nos navegadores que exigem gesto do usuário.
-      getAudioContext();
-      playTone(560, 280, 0.09, 0.05, 'triangle');
+      // O clique desbloqueia o áudio nos navegadores que exigem gesto do usuário.
+      const context = getAudioContext();
+      if (!context) return;
+      if (context.state === 'suspended') {
+        context.resume().then(() => playTone(560, 280, 0.09, 0.05, 'triangle')).catch(() => {});
+      } else {
+        playTone(560, 280, 0.09, 0.05, 'triangle');
+      }
     };
 
     document.addEventListener('pointerover', handlePointerOver, true);
