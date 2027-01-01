@@ -23,6 +23,7 @@ import Indicadores from '@/pages/Indicadores';
 import Comissoes from '@/pages/Comissoes';
 import Tutorial from '@/pages/Tutorial';
 import SplashScreen from '@/components/SplashScreen';
+import DesktopUpdatePrompts from '@/components/desktop/DesktopUpdatePrompts';
 import { StationProvider } from '@/lib/StationContext';
 import { ThemeProvider } from '@/lib/ThemeContext';
 import StationGate from '@/components/StationGate';
@@ -268,6 +269,7 @@ function App() {
       <AuthProvider>
         <QueryClientProvider client={queryClientInstance}>
           {desktopShell && <SyncService />}
+          {desktopShell && <DesktopUpdatePrompts />}
           <Router>
             <ScrollToTop />
             <AuthenticatedApp />
