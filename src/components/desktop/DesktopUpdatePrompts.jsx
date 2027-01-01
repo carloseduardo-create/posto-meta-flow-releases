@@ -92,7 +92,7 @@ export default function DesktopUpdatePrompts() {
               {ready ? 'Mais tarde' : 'Depois'}
             </button>
             <button type="button" onClick={perform} disabled={busy || isDownloading} className="inline-flex items-center gap-2 rounded-lg bg-gradient-to-r from-orange-400 to-amber-300 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg shadow-orange-500/10 transition hover:brightness-105 disabled:cursor-wait disabled:opacity-60">
-              {busy ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : ready ? <CheckCircle2 className="h-3.5 w-3.5" : isUi ? <Sparkles className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
+              {busy ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : ready ? <CheckCircle2 className="h-3.5 w-3.5" /> : isUi ? <Sparkles className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
               {busy ? 'Aguarde...' : ready ? 'Instalar e reiniciar' : isUi ? 'Atualizar interface' : 'Baixar atualização'}
             </button>
           </div>
