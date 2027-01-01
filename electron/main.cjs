@@ -137,8 +137,8 @@ function createWindow() {
   const savedZoom = readZoomPreference();
   const win = new BrowserWindow({
     icon: app.isPackaged ? path.join(process.resourcesPath, 'app-icon.ico') : path.join(__dirname, '..', 'build', 'icon.ico'),
-    width: savedWindow?.width || 1440,
-    height: savedWindow?.height || 920,
+    width: 1440,
+    height: 920,
     minWidth: 1024,
     minHeight: 700,
     show: false,
