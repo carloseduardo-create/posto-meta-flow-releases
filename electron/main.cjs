@@ -38,25 +38,6 @@ function sendUpdateStatus(payload) {
 
 function sendUiStatus(payload) {
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('ui:status', payload);
-  if (payload?.status === 'available' && payload.available && payload.available !== payload.active?.buildId && promptedUiBuildId !== payload.available) {
-    promptedUiBuildId = payload.available;
-    void (async () => {
-      if (!mainWindow || mainWindow.isDestroyed()) return;
-      const answer = await dialog.showMessageBox(mainWindow, {
-        type: 'info',
-        title: 'Atualização disponível',
-        message: 'Uma nova atualização da interface do Posto Meta Flow está disponível.',
-        detail: 'Deseja baixar e aplicar a atualização agora? O aplicativo será recarregado ao concluir.',
-        buttons: ['Atualizar agora', 'Depois'],
-        defaultId: 0,
-        cancelId: 1,
-        noLink: true
-      });
-      if (answer.response !== 0) return;
-      const result = await uiUpdater.apply();
-      if (result?.status === 'applying' && mainWindow && !mainWindow.isDestroyed()) loadInterface(mainWindow);
-    })().catch(error => writeAppLog(`Falha ao oferecer atualização da interface: ${error?.stack || error?.message || error}`));
-  }
 }
 
 function configureAutoUpdater() {
@@ -65,45 +46,13 @@ function configureAutoUpdater() {
   autoUpdater.autoInstallOnAppQuit = false;
   autoUpdater.allowDowngrade = false;
   autoUpdater.on('checking-for-update', () => sendUpdateStatus({ status: 'checking' }));
-  autoUpdater.on('update-available', info => {
-    sendUpdateStatus({ status: 'available', version: info.version });
-    if (promptedAppVersion === info.version) return;
-    promptedAppVersion = info.version;
-    void (async () => {
-      if (!mainWindow || mainWindow.isDestroyed()) return;
-      const answer = await dialog.showMessageBox(mainWindow, {
-        type: 'info',
-        title: 'Nova versão disponível',
-        message: `O Posto Meta Flow ${info.version} está disponível.`,
-        detail: 'Deseja baixar a atualização agora?',
-        buttons: ['Sim, baixar', 'Depois'],
-        defaultId: 0,
-        cancelId: 1,
-        noLink: true
-      });
-      if (answer.response === 0) await autoUpdater.downloadUpdate();
-    })().catch(error => sendUpdateStatus({ status: 'error', message: error?.message || 'Não foi possível baixar a atualização.' }));
-  });
+  autoUpdater.on('update-available', info => sendUpdateStatus({ status: 'available', version: info.version }));
   autoUpdater.on('update-not-available', info => sendUpdateStatus({ status: 'not-available', version: info.version }));
   autoUpdater.on('download-progress', progress => sendUpdateStatus({ status: 'downloading', percent: Math.round(progress.percent || 0) }));
   autoUpdater.on('update-downloaded', info => {
     downloadedUpdateInfo = info;
     writeAppLog(`Atualizador: pacote pronto para instalar; versão=${info.version}`);
     sendUpdateStatus({ status: 'downloaded', version: info.version });
-    void (async () => {
-      if (!mainWindow || mainWindow.isDestroyed()) return;
-      const answer = await dialog.showMessageBox(mainWindow, {
-        type: 'info',
-        title: 'Atualização pronta',
-        message: `A versão ${info.version} foi baixada.`,
-        detail: 'Deseja instalar agora e reiniciar o aplicativo?',
-        buttons: ['Instalar e reiniciar', 'Mais tarde'],
-        defaultId: 0,
-        cancelId: 1,
-        noLink: true
-      });
-      if (answer.response === 0) autoUpdater.quitAndInstall(true, true);
-    })().catch(error => writeAppLog(`Falha ao solicitar instalação: ${error?.message || error}`));
   });
   autoUpdater.on('error', error => {
     const message = error?.message || 'Falha ao verificar/baixar atualização.';
