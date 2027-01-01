@@ -134,7 +134,6 @@ function loadInterface(win) {
 }
 
 function createWindow() {
-  const savedWindow = readWindowPreference();
   const savedZoom = readZoomPreference();
   const win = new BrowserWindow({
     icon: app.isPackaged ? path.join(process.resourcesPath, 'app-icon.ico') : path.join(__dirname, '..', 'build', 'icon.ico'),
@@ -143,6 +142,7 @@ function createWindow() {
     minWidth: 1024,
     minHeight: 700,
     show: false,
+    fullscreen: true,
     frame: false,
     autoHideMenuBar: true,
     webPreferences: {
@@ -157,11 +157,10 @@ function createWindow() {
   win.webContents.setZoomFactor(savedZoom / 100);
   win.removeMenu();
   win.once('ready-to-show', () => {
+    // A janela já nasce em fullscreen: evita exibir a barra de tarefas
+    // ou os controles nativos do Windows durante a abertura.
     win.show();
-    // Quando há tamanho salvo, iniciar em janela normal nesse tamanho.
-    // Sem preferência salva, preservar a abertura em tela cheia já existente.
-    if (savedWindow) win.setFullScreen(false);
-    else win.setFullScreen(true);
+    win.setFullScreen(true);
   });
   win.on('closed', () => { if (mainWindow === win) mainWindow = null; });
 
