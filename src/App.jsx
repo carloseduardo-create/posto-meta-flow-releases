@@ -1,4 +1,6 @@
 import { Toaster } from "@/components/ui/toaster"
+import GlobalRefreshButton from "@/components/desktop/GlobalRefreshButton"
+import GlobalButtonSounds from "@/components/desktop/GlobalButtonSounds"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter, HashRouter, Route, Routes, Navigate } from 'react-router-dom';
