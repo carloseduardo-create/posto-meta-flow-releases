@@ -274,6 +274,8 @@ function App() {
             <ScrollToTop />
             <AuthenticatedApp />
           </Router>
+          {splashDone && <GlobalRefreshButton />}
+          {splashDone && <GlobalButtonSounds />}
           <Toaster />
         </QueryClientProvider>
       </AuthProvider>
