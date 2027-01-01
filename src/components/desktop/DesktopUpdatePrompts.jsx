@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Download, RefreshCw, Sparkles, X, CheckCircle2, PackageCheck } from 'lucide-react';
 import { useAppUpdate } from '@/lib/desktop/useAppUpdate';
 import { useUiBundle } from '@/lib/desktop/useUiBundle';
@@ -8,8 +8,6 @@ export default function DesktopUpdatePrompts() {
   const ui = useUiBundle();
   const [dismissed, setDismissed] = useState([]);
   const [busy, setBusy] = useState(false);
-  const dismissedRef = useRef(dismissed);
-  dismissedRef.current = dismissed;
 
   const prompt = useMemo(() => {
     if (app.update.status === 'downloaded') {
